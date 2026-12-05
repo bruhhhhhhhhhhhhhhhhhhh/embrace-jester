@@ -10,7 +10,7 @@ export const heroSlides: HeroSlide[] = [
   {
     id: "1",
     title: "I PAUSED MY .ORG TO BE HERE",
-    subtitle: "Heavyweight garment-dyed tee for conferences, meetups, and long days on-site.",
+    subtitle: "Heavyweight garment-dyed tee. For men who stopped pretending they don't care how they look.",
     cta: "VIEW ITEM",
     ctaLink: "/product/698841b54c4363802b0db7e3",
   },

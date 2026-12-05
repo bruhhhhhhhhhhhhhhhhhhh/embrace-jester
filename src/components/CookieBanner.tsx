@@ -35,10 +35,9 @@ const CookieBanner = () => {
 
   return (
     <aside className="fixed bottom-0 left-0 right-0 z-[70] border-t border-border bg-background/95">
-      <div className="container mx-auto flex flex-col gap-4 px-4 py-4 md:flex-row md:items-center md:justify-between">
+      <div className="container mx-auto flex flex-wrap items-center justify-between gap-2 px-4 py-2">
         <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
-          We use essential technologies for cart, checkout, and account state. Optional technologies
-          help with analytics and campaign performance. See our{" "}
+          Cookies keep your cart working. See our{" "}
           <Link className="text-foreground underline" to="/cookies">
             Cookie Policy
           </Link>{" "}

@@ -8,9 +8,7 @@ import heroSlide3 from "@/assets/hero-slide-3.jpg";
 import { trackConversionEvent, trackConversionEventOnce } from "@/lib/conversion";
 
 const slideImages = [heroSlide1, heroSlide2, heroSlide3];
-const slideVideos: Record<number, string> = {
-  0: "/hero/hero-loop-01.mp4",
-};
+const slideVideos: Record<number, string> = {};
 const DEFAULT_IMAGE_DURATION_MS = 7000;
 const DEFAULT_VIDEO_DURATION_MS = 12000;
 const productIdFromCta = (href: string) => {

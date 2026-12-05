@@ -7,16 +7,11 @@ import { useAuth } from "@/components/auth/auth";
 const COLLECTION_LINKS = [
   { label: "All Products", href: "/shop" },
   { label: "Tees", href: "/shop/tees" },
-  { label: "Bottoms", href: "/shop/bottoms" },
-  { label: "Hoodies", href: "/shop/hoodies" },
-  { label: "Outerwear", href: "/shop/outerwear" },
-  { label: "Accessories", href: "/shop/accessories" },
 ];
 
 const PRIMARY_LINKS = [
   { label: "All Products", href: "/shop" },
   { label: "Tees", href: "/shop/tees" },
-  { label: "Bottoms", href: "/shop/bottoms" },
   { label: "FAQ", href: "/faq" },
   { label: "About", href: "/about" },
 ];
