@@ -1,5 +1,5 @@
 export const API_BASE =
-  import.meta.env.VITE_PRINTIFY_API_BASE ?? "http://localhost:3031";
+  import.meta.env.VITE_PRINTIFY_API_BASE ?? (import.meta.env.DEV ? "http://localhost:3031" : "");
 const ADMIN_API_TOKEN = import.meta.env.VITE_ADMIN_API_TOKEN ?? "";
 
 export const apiUrl = (pathname: string) =>
