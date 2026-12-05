@@ -1,7 +1,6 @@
 import NotificationBar from "@/components/NotificationBar";
 import Header from "@/components/Header";
-import HeroSection from "@/components/HeroSection";
-import ProductGrid from "@/components/ProductGrid";
+import CourtHome from "@/components/court/CourtHome";
 import Footer from "@/components/Footer";
 
 const Index = () => {
@@ -10,8 +9,7 @@ const Index = () => {
       <NotificationBar />
       <Header />
       <main>
-        <HeroSection />
-        <ProductGrid />
+        <CourtHome />
       </main>
       <Footer />
     </div>
