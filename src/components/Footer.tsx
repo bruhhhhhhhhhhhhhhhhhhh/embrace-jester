@@ -5,10 +5,7 @@ import { apiFetch } from "@/lib/api";
 
 const SHOP_LINKS = [
   { label: "All Products", href: "/shop" },
-  { label: "Hoodies", href: "/shop/hoodies" },
   { label: "Tees", href: "/shop/tees" },
-  { label: "Bottoms", href: "/shop/bottoms" },
-  { label: "Accessories", href: "/shop/accessories" },
 ];
 
 const INFO_LINKS = [
