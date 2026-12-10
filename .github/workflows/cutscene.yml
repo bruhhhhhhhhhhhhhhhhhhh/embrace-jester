@@ -1,0 +1,53 @@
+# Free render farm for the cutscene maker: one runner per video, in parallel ($0 on a public repo).
+# Start: Actions > Render cutscenes > Run workflow, or `gh api -X POST repos/OWNER/REPO/actions/workflows/cutscene.yml/dispatches -f ref=main -f inputs[vids]=r1-01,r1-11`
+# Each vid is social/cutscene/scripts/<vid>.json (one judged script, already red-line linted). The MP4 comes back as an artifact.
+name: Render cutscenes
+on:
+  workflow_dispatch:
+    inputs:
+      vids:
+        description: comma-separated video ids (files in social/cutscene/scripts/)
+        required: true
+      only:
+        description: optional, re-render only these shots (needs a single vid)
+        required: false
+        default: ''
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      vids: ${{ steps.m.outputs.vids }}
+    steps:
+      - id: m
+        run: echo "vids=$(python3 -c "import json,sys; print(json.dumps([v.strip() for v in sys.argv[1].split(',') if v.strip()]))" '${{ inputs.vids }}')" >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        vid: ${{ fromJson(needs.plan.outputs.vids) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/assets
+            /tmp/bl
+          key: cutscene-assets-${{ hashFiles('social/cutscene/setup.sh') }}
+      - run: bash social/cutscene/setup.sh
+      - name: render
+        env:
+          JESTER_TOOL: /nonexistent
+        run: |
+          python3 social/cutscene/make.py social/cutscene/scripts/${{ matrix.vid }}.json --out /tmp/cs/${{ matrix.vid }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+          mkdir -p out && cp /tmp/cs/${{ matrix.vid }}/${{ matrix.vid }}.mp4 /tmp/cs/${{ matrix.vid }}/shots.json /tmp/cs/${{ matrix.vid }}/subs.ass out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cutscene-${{ matrix.vid }}
+          path: out/
+          retention-days: 30

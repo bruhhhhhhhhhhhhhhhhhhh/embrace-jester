@@ -43,6 +43,8 @@ dist = 0.95 if close else 1.35
 aim = head + mathutils.Vector((0, 0, -0.03 if close else -0.12))
 if job.get('aim') == 'chest':
     aim = head + mathutils.Vector((0.0, 0, -0.33)); dist = 0.75
+elif 'HatCap' in bpy.data.objects:  # frame the whole jester hat, horns and bells
+    aim = aim + mathutils.Vector((0, 0, 0.07)); dist *= 1.15
 cd.dof.focus_distance = dist
 for f in (1, job['frames']):
     k = (f - 1) / max(1, job['frames'] - 1)

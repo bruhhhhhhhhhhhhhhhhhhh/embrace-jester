@@ -1,0 +1,144 @@
+{
+ "id": "r1-16",
+ "vid": "r1-16",
+ "cell": {
+  "format": "cutscene",
+  "depth": 2,
+  "voice": "dialogue",
+  "length": "medium",
+  "hook": "word",
+  "jester": "yes",
+  "product": 1
+ },
+ "title": "this isn't a thread",
+ "premise": "The Rater presents his serious theory about the jester out loud at a party, and the room answers him the way a forum answers a thread.",
+ "jokeOn": "the Rater, who posts in real life, and the forum's one-word reply reflexes",
+ "sendTo": "the friend who replies 'legit' to everything, and the one who talks in thread titles",
+ "payoff": "The Rater snaps 'this isn't a thread.' The jester, calmly, to keep him going: 'bump.'",
+ "shirt": {
+  "design": "joke tee: 'results pending.' in small lower-case serif on the left chest, one line, about 7 cm wide, off-white on a washed black tee; nothing on the back",
+  "shown": "worn",
+  "closeUpAt": 9.5
+ },
+ "seconds": 12,
+ "beats": [
+  {
+   "t": 0,
+   "dur": 2,
+   "show": "Hard close-up: the Rater beside a whiteboard at a party. On the board, in marker: 'jestermaxxing (serious)' and a graph with a ceiling drawn on it. He taps the word.",
+   "who": "rater",
+   "say": "jestermaxxing. serious."
+  },
+  {
+   "t": 2,
+   "dur": 2.5,
+   "show": "He points at the ceiling line on the graph, then at the jester on the couch.",
+   "who": "rater",
+   "say": "it's a cope with a ceiling."
+  },
+  {
+   "t": 4.5,
+   "dur": 1.2,
+   "show": "The tall friend on the couch, not looking up from his plate.",
+   "who": "chad",
+   "say": "didn't read."
+  },
+  {
+   "t": 5.7,
+   "dur": 1.2,
+   "show": "Maya beside him, one flat nod.",
+   "who": "maya",
+   "say": "legit."
+  },
+  {
+   "t": 6.9,
+   "dur": 2.3,
+   "show": "The Rater, marker shaking.",
+   "who": "rater",
+   "say": "this isn't a thread."
+  },
+  {
+   "t": 9.2,
+   "dur": 1.3,
+   "show": "One-second close-up on the jester's left chest ('results pending.'), tilt up to his face. He is having a great time.",
+   "who": "jester",
+   "say": "bump."
+  },
+  {
+   "t": 10.5,
+   "dur": 1.5,
+   "show": "The Rater stares, then uncaps the marker and turns back to the board to continue. Cut to the first frame."
+  }
+ ],
+ "skit": {
+  "cast": [
+   "rater",
+   "chad",
+   "maya",
+   "jester"
+  ],
+  "set": "living room at a house party, whiteboard on an easel by the couch",
+  "lines": [
+   {
+    "who": "rater",
+    "text": "jestermaxxing. serious.",
+    "expr": "smug",
+    "close": true
+   },
+   {
+    "who": "rater",
+    "text": "it's a cope with a ceiling.",
+    "expr": "smug",
+    "close": false
+   },
+   {
+    "who": "chad",
+    "text": "didn't read.",
+    "expr": "calm",
+    "close": false
+   },
+   {
+    "who": "maya",
+    "text": "legit.",
+    "expr": "neutral",
+    "close": false
+   },
+   {
+    "who": "rater",
+    "text": "this isn't a thread.",
+    "expr": "angry",
+    "close": false
+   },
+   {
+    "who": "jester",
+    "text": "bump.",
+    "expr": "calm",
+    "close": true
+   }
+  ]
+ },
+ "captions": {
+  "tiktok": "greys get in here. he brought a whiteboard.",
+  "instagram": "he brought a whiteboard to the party."
+ },
+ "hashtags": {
+  "tiktok": [
+   "#skit",
+   "#ps2",
+   "#cutscene",
+   "#jestermaxxing",
+   "#fyp"
+  ],
+  "instagram": [
+   "#skit",
+   "#comedy",
+   "#ps2",
+   "#streetwear",
+   "#reels"
+  ]
+ },
+ "careful": [
+  "chad (cast name only): the jester's friend, on the couch with him; generic, never a victim"
+ ],
+ "notes": "16 spoken words in 12 s; restraint is the point. Depth 2: 'serious', 'cope with a ceiling' (the forum's own 2021 verdict on jestermaxxing), 'legit' and 'bump' are not explained. 'bump' is the win: the jester wants the thread kept alive because he is enjoying it. Touch-up after the judges: the unverified one-word reply is replaced by 'legit.' (confirmed); the tall friend says 'didn't read.' in plain words, so no voice spells letters and nothing reads as a hospital order; the Rater now says 'serious.' and never calls it a thread himself, so 'this isn't a thread.' is clean. Maya's reply is her own and she is nobody's prize."
+}

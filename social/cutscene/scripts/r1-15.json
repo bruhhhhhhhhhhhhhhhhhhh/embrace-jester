@@ -1,0 +1,152 @@
+{
+ "id": "r1-15",
+ "vid": "r1-15",
+ "cell": {
+  "format": "cutscene",
+  "depth": 5,
+  "voice": "dialogue",
+  "length": "medium",
+  "hook": "question",
+  "jester": "yes",
+  "product": 1
+ },
+ "title": "what do you bring to the function",
+ "premise": "A bouncer asks each guy what he brings to the function; Kevin lists his face stats, the jester brings a speaker and two bags of ice.",
+ "jokeOn": "Kevin's habit of reciting his stats like a resume, and the word 'cope' used on a bag of ice",
+ "sendTo": "the friend who knows his height to the quarter inch and has never once brought ice",
+ "payoff": "Kevin, left outside, says 'that's cope.' The bouncer, flat: 'that's ice.'",
+ "shirt": {
+  "design": "JESTER ATHLETICS tee: 'JESTER ATHLETICS' in a small varsity arc over the crest on the left chest, and under the crest one small lower-case line: 'morale dept.'; nothing on the back",
+  "shown": "worn",
+  "closeUpAt": 7.5
+ },
+ "seconds": 14,
+ "beats": [
+  {
+   "t": 0,
+   "dur": 2.5,
+   "show": "Outside a house at night, bass through the door. Hard close-up on the bouncer looking down his list.",
+   "who": "bouncer",
+   "say": "what do you bring to the function?"
+  },
+  {
+   "t": 2.5,
+   "dur": 2.5,
+   "show": "Kevin steps up, chin raised, turning to show his side profile.",
+   "who": "kevin",
+   "say": "hunter eyes. six foot one."
+  },
+  {
+   "t": 5,
+   "dur": 2,
+   "show": "The bouncer does not look up from the list.",
+   "who": "bouncer",
+   "say": "that's a description."
+  },
+  {
+   "t": 7,
+   "dur": 3,
+   "show": "The jester arrives with a speaker under one arm and two bags of ice. One-second close-up on the left-chest crest and the line under it, then his face.",
+   "who": "jester",
+   "say": "a speaker. two bags of ice."
+  },
+  {
+   "t": 10,
+   "dur": 1.5,
+   "show": "The bouncer unhooks the cord without a word of doubt. The jester walks in; the tall friend inside takes a bag of ice off him and claps his shoulder.",
+   "who": "bouncer",
+   "say": "go ahead."
+  },
+  {
+   "t": 11.5,
+   "dur": 1.2,
+   "show": "Kevin, still outside, pointing after him.",
+   "who": "kevin",
+   "say": "that's cope."
+  },
+  {
+   "t": 12.7,
+   "dur": 1.3,
+   "show": "Close on the bouncer, dead flat. The cord clicks shut. Cut to the first frame.",
+   "who": "bouncer",
+   "say": "that's ice."
+  }
+ ],
+ "skit": {
+  "cast": [
+   "bouncer",
+   "kevin",
+   "jester",
+   "chad"
+  ],
+  "set": "front door of a house party at night, cord across the door, light and bass from inside",
+  "lines": [
+   {
+    "who": "bouncer",
+    "text": "what do you bring to the function?",
+    "expr": "neutral",
+    "close": true
+   },
+   {
+    "who": "kevin",
+    "text": "hunter eyes. six foot one.",
+    "expr": "smug",
+    "close": false
+   },
+   {
+    "who": "bouncer",
+    "text": "that's a description.",
+    "expr": "neutral",
+    "close": false
+   },
+   {
+    "who": "jester",
+    "text": "a speaker. two bags of ice.",
+    "expr": "calm",
+    "close": true
+   },
+   {
+    "who": "bouncer",
+    "text": "go ahead.",
+    "expr": "calm",
+    "close": false
+   },
+   {
+    "who": "kevin",
+    "text": "that's cope.",
+    "expr": "angry",
+    "close": false
+   },
+   {
+    "who": "bouncer",
+    "text": "that's ice.",
+    "expr": "neutral",
+    "close": true
+   }
+  ]
+ },
+ "captions": {
+  "tiktok": "hunter eyes don't keep the drinks cold.",
+  "instagram": "be the guy who brings the ice."
+ },
+ "hashtags": {
+  "tiktok": [
+   "#skit",
+   "#ps2",
+   "#cutscene",
+   "#comedy",
+   "#fyp"
+  ],
+  "instagram": [
+   "#skit",
+   "#comedy",
+   "#ps2",
+   "#streetwear",
+   "#reels"
+  ]
+ },
+ "careful": [
+  "chad (cast name only, no line): the tall friend inside who is glad to see the jester; generic, never a victim"
+ ],
+ "notes": "27 spoken words in 14 s. Kevin is not mocked for how he looks (his stats are good); the joke is that he offers them as a contribution. The jester does not win as proof of any theory: he brought ice. The chad character has no line and only appears in the background of the 'go ahead' shot."
+}

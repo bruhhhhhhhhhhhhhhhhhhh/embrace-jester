@@ -85,6 +85,17 @@ def make_board(text, out, chart=True):
     W, H = 1100, 800
     im = Image.new('RGB', (W, H), (240, 242, 240)); d = ImageDraw.Draw(im)
     d.rectangle((0, 0, W - 1, H - 1), outline=(150, 150, 155), width=22)
+    if not text:  # a face diagram with measuring lines: the rater's homework
+        cx, cy = W // 2, H // 2 + 10
+        d.ellipse((cx - 170, cy - 250, cx + 170, cy + 260), outline=(25, 30, 120), width=10)
+        for ex in (-75, 75):
+            d.ellipse((cx + ex - 35, cy - 70, cx + ex + 35, cy - 35), outline=(25, 30, 120), width=8)
+        d.line((cx - 120, cy + 150, cx + 120, cy + 150), fill=(25, 30, 120), width=8)
+        for y2 in (cy - 52, cy + 40, cy + 150):
+            d.line((cx - 330, y2, cx + 330, y2), fill=(200, 16, 46), width=5)
+        d.line((cx - 110, cy - 95, cx + 120, cy - 40), fill=(200, 16, 46), width=5)
+        im.save(out)
+        return out
     lines = [text] if len(text) < 14 else re.findall(r'.{1,14}(?:\s|$)', text)
     size = 230 if len(text) <= 5 else (150 if len(text) <= 9 else 110)
     f = font('PermanentMarker-Regular.ttf', size)
@@ -215,8 +226,8 @@ def plan(script, cast):
         if who == 'rater' and any(k in low for k in ('board', 'chart', 'clipboard', 'graph')):
             q = re.findall(r"'([^']{1,40})'", show)
             nums = re.findall(r"\d+'\d+|\d+\.\d+", show) or re.findall(r"\d+'\d+|\d+\.\d+", b.get('say', ''))
-            board_text = (q[0] if q else (nums[-1] if nums else (board_text or 'CHART')))
-        if who == 'rater' and board_text:
+            board_text = (q[0] if q else (nums[-1] if nums else (board_text or '')))
+        if who == 'rater' and board_text is not None:
             shot['board'] = board_text; shot['close'] = False  # the board has to be in frame
         shot['side'] = side.get(who, 1)
         shots.append(shot)
@@ -230,6 +241,7 @@ def main():
     ap.add_argument('--plan', action='store_true'); ap.add_argument('--fps', type=int, default=24)
     ap.add_argument('--workers', type=int, default=2); ap.add_argument('--samples', type=int, default=3)
     ap.add_argument('--res', default='432x768')
+    ap.add_argument('--only', help='re-render only these shot numbers (e.g. 1,4) and keep the rest, then re-assemble')
     a = ap.parse_args()
     data = json.loads(Path(a.scripts).read_text())
     if isinstance(data, dict) and 'scripts' in data:
@@ -264,6 +276,7 @@ def main():
             s['voice_len'] = tts(kok, s['say'], c['voice'], c.get('speed', 1.0), wav)
             s['cues'] = lipsync(wav, speakable(s['say']), str(out / f'line_{i:02d}.json'))
             s['dur'] = round(max(0.9, s['voice_len'] + lead + tail), 3)
+    shots[-1]['dur'] = round(shots[-1]['dur'] + 0.45, 3)  # the punchline lands before the hard cut
     t = 0.0
     for s in shots:
         s['start'] = round(t, 3); t += s['dur']
@@ -290,8 +303,11 @@ def main():
     # 4. shots
     W, H = map(int, a.res.split('x'))
     jobs = []
+    only = {int(x) for x in a.only.split(',')} if a.only else None
     for i, s in enumerate(shots):
         d = out / f'shot_{i:02d}'
+        if only is not None and i not in only:
+            continue
         if d.exists():
             shutil.rmtree(d)
         d.mkdir()
@@ -303,7 +319,7 @@ def main():
             job['rim_color'] = rim
         if s.get('cues'):
             job.update({'speaking': True, 'cues': s['cues'], 'voice_offset': lead})
-        if s.get('board'):
+        if 'board' in s:
             job['board'] = {'image': make_board(s['board'], str(out / f'board_{i:02d}.png'))}
         jf = out / f'shot_{i:02d}.json'; jf.write_text(json.dumps(job))
         jobs.append((i, s['who'], jf, frames))

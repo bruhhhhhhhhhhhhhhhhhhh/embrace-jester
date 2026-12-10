@@ -5,7 +5,7 @@ set -euo pipefail
 A=${CUTSCENE_ASSETS:-/tmp/assets}; BL=${BLENDER_DIR:-/tmp/bl}
 mkdir -p "$A/mhdata" "$A/hdri" "$A/fonts" "$A/prints" "$BL"
 sudo -n true 2>/dev/null && SUDO=sudo || SUDO=
-$SUDO apt-get install -y -q libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 libxkbcommon0 libsm6 libxi6 libxxf86vm1 >/dev/null
+$SUDO apt-get update -q >/dev/null; $SUDO apt-get install -y -q ffmpeg fonts-liberation unzip xz-utils libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 libxkbcommon0 libsm6 libxi6 libxxf86vm1 >/dev/null
 pip install -q kokoro-onnx soundfile pillow numpy
 
 # Blender 5.3.1 (EEVEE renders on the CPU through Mesa)

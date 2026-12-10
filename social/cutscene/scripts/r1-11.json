@@ -1,0 +1,178 @@
+{
+ "id": "r1-11",
+ "vid": "r1-11",
+ "cell": {
+  "format": "cutscene",
+  "depth": 8,
+  "voice": "dialogue",
+  "length": "medium",
+  "hook": "question",
+  "jester": "yes",
+  "product": 0
+ },
+ "title": "rate the fridge",
+ "premise": "At a house party the Rater tells the jester his face is a 4.25; the jester asks what the fridge got, and the whole kitchen makes the Rater score it.",
+ "jokeOn": "the Rater and the idea of putting a number on anything; the jester takes a calm self-own (the fridge outscores him)",
+ "sendTo": "the friend who has a number for everyone at the party, so he gets asked to rate the fridge next time",
+ "payoff": "The Rater gives in and scores the fridge: 'six. strong frame.' It beats the jester, who nods: 'fair.'",
+ "shirt": {
+  "design": "none in this video: the jester wears his hat and a plain dark tee (product dial 0)",
+  "shown": "none"
+ },
+ "seconds": 16,
+ "beats": [
+  {
+   "t": 0,
+   "dur": 2,
+   "show": "Hard cut in on the Rater's low-poly face, too close, clipboard under his chin, party bloom behind him. He is already mid-question.",
+   "who": "rater",
+   "say": "do you know your number?"
+  },
+  {
+   "t": 2,
+   "dur": 2,
+   "show": "The jester by the fridge with a paper plate, unbothered.",
+   "who": "jester",
+   "say": "like my phone number?"
+  },
+  {
+   "t": 4,
+   "dur": 2.5,
+   "show": "The Rater flips the clipboard round: a face diagram with lines on it and '4.25' circled.",
+   "who": "rater",
+   "say": "your face. four point two five."
+  },
+  {
+   "t": 6.5,
+   "dur": 2,
+   "show": "The jester looks at the number, then at the fridge beside him.",
+   "who": "jester",
+   "say": "sick. what'd the fridge get?"
+  },
+  {
+   "t": 8.5,
+   "dur": 1.5,
+   "show": "The Rater, offended.",
+   "who": "rater",
+   "say": "i don't rate fridges."
+  },
+  {
+   "t": 10,
+   "dur": 1.5,
+   "show": "The tall friend leans into frame, drink in hand.",
+   "who": "chad",
+   "say": "rate the fridge."
+  },
+  {
+   "t": 11.5,
+   "dur": 1.5,
+   "show": "Maya, sitting on the counter, checks an invisible watch. The whole kitchen is looking at the Rater.",
+   "who": "maya",
+   "say": "we're waiting."
+  },
+  {
+   "t": 13,
+   "dur": 2,
+   "show": "Slow push-in on the Rater. He studies the fridge like a patient. He breaks.",
+   "who": "rater",
+   "say": "six. strong frame."
+  },
+  {
+   "t": 15,
+   "dur": 1,
+   "show": "The jester nods at the fridge with respect. Cut on the nod, back to the first frame.",
+   "who": "jester",
+   "say": "fair."
+  }
+ ],
+ "skit": {
+  "cast": [
+   "rater",
+   "jester",
+   "chad",
+   "maya"
+  ],
+  "set": "house party kitchen at night, fridge on the left, warm bloom",
+  "lines": [
+   {
+    "who": "rater",
+    "text": "do you know your number?",
+    "expr": "smug",
+    "close": true
+   },
+   {
+    "who": "jester",
+    "text": "like my phone number?",
+    "expr": "calm",
+    "close": false
+   },
+   {
+    "who": "rater",
+    "text": "your face. four point two five.",
+    "expr": "smug",
+    "close": false
+   },
+   {
+    "who": "jester",
+    "text": "sick. what'd the fridge get?",
+    "expr": "calm",
+    "close": true
+   },
+   {
+    "who": "rater",
+    "text": "i don't rate fridges.",
+    "expr": "disgust",
+    "close": false
+   },
+   {
+    "who": "chad",
+    "text": "rate the fridge.",
+    "expr": "calm",
+    "close": false
+   },
+   {
+    "who": "maya",
+    "text": "we're waiting.",
+    "expr": "smug",
+    "close": false
+   },
+   {
+    "who": "rater",
+    "text": "six. strong frame.",
+    "expr": "sad",
+    "close": true
+   },
+   {
+    "who": "jester",
+    "text": "fair.",
+    "expr": "calm",
+    "close": true
+   }
+  ]
+ },
+ "captions": {
+  "tiktok": "the fridge has never skipped frame day.",
+  "instagram": "every party has one guy with a clipboard."
+ },
+ "hashtags": {
+  "tiktok": [
+   "#skit",
+   "#ps2",
+   "#cutscene",
+   "#comedy",
+   "#fyp"
+  ],
+  "instagram": [
+   "#skit",
+   "#comedy",
+   "#ps2",
+   "#streetwear",
+   "#reels"
+  ]
+ },
+ "careful": [
+  "chad (cast name only, never spoken): he is the jester's friend and joins the bit; generic, no ethnic variant",
+  "a rating is spoken (4.25): it is given to the jester himself and to a fridge, never to another person, and nobody gets a high number"
+ ],
+ "notes": "33 spoken words in 16 s. Depth 8: the only niche flavour is the decimal and 'strong frame', which also reads as a plain fridge joke. Maya has her own line and is nobody's prize. The 4.25 must be readable on the clipboard at 4 s."
+}

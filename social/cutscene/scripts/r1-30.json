@@ -1,0 +1,142 @@
+{
+ "id": "r1-30-c",
+ "vid": "r1-30",
+ "cell": {
+  "format": "cutscene",
+  "depth": 5,
+  "voice": "dialogue",
+  "length": "medium",
+  "hook": "cold-open",
+  "jester": "yes",
+  "product": 0
+ },
+ "title": "the dog is an 8",
+ "premise": "At a party the Rater scores a houseplant and the dog, gives the jester a 4.25, and then the dog picks the jester.",
+ "jokeOn": "the Rater and his theory, which a dog has just ignored",
+ "sendTo": "the friend who has a number for everyone and a theory for everything",
+ "payoff": "The dog sits down next to the 4.25. The Rater says that is not how hypergamy works. Chad: \"it's a dog.\"",
+ "shirt": {
+  "design": "no product in this video",
+  "shown": "none"
+ },
+ "seconds": 15,
+ "skit": {
+  "cast": [
+   "rater",
+   "jester",
+   "chad"
+  ],
+  "set": "living room at a house party: a houseplant, a couch, a low-poly dog, the rater's whiteboard",
+  "lines": [
+   {
+    "who": "rater",
+    "text": "the plant. 6.5. good frame.",
+    "expr": "neutral",
+    "close": true
+   },
+   {
+    "who": "rater",
+    "text": "the dog. 8. hunter eyes.",
+    "expr": "smug",
+    "close": false
+   },
+   {
+    "who": "jester",
+    "text": "and me?",
+    "expr": "calm",
+    "close": false
+   },
+   {
+    "who": "rater",
+    "text": "4.25.",
+    "expr": "disgust",
+    "close": true
+   },
+   {
+    "who": "rater",
+    "text": "that's not how hypergamy works.",
+    "expr": "shock",
+    "close": true
+   },
+   {
+    "who": "chad",
+    "text": "it's a dog.",
+    "expr": "calm",
+    "close": false
+   }
+  ]
+ },
+ "beats": [
+  {
+   "t": 0,
+   "dur": 2.5,
+   "show": "Cold open, no setup: the rater holds a marker up to a houseplant like a painter sizing a model, then writes on his whiteboard.",
+   "say": "the plant. 6.5. good frame.",
+   "who": "rater"
+  },
+  {
+   "t": 2.5,
+   "dur": 2.5,
+   "show": "He turns to a low-poly dog sitting by the couch. The dog blinks.",
+   "say": "the dog. 8. hunter eyes.",
+   "who": "rater"
+  },
+  {
+   "t": 5,
+   "dur": 1.5,
+   "show": "The jester on the couch, relaxed, raises a hand.",
+   "say": "and me?",
+   "who": "jester"
+  },
+  {
+   "t": 6.5,
+   "dur": 1.5,
+   "show": "Close on the rater, not even looking up from the board.",
+   "say": "4.25.",
+   "who": "rater"
+  },
+  {
+   "t": 8,
+   "dur": 3,
+   "show": "No line. The dog gets up, walks past the rater, climbs onto the couch and sits against the jester. The jester scratches its ear."
+  },
+  {
+   "t": 11,
+   "dur": 2.5,
+   "show": "Close on the rater, marker hanging, chart ruined.",
+   "say": "that's not how hypergamy works.",
+   "who": "rater"
+  },
+  {
+   "t": 13.5,
+   "dur": 1.5,
+   "show": "Chad on the arm of the couch, not looking up from his plate.",
+   "say": "it's a dog.",
+   "who": "chad"
+  }
+ ],
+ "captions": {
+  "tiktok": "the dog is an 8. the dog has decided.",
+  "instagram": "he rated the plant. the dog rated him."
+ },
+ "careful": [
+  "hypergamy: said only by the theory guy, about a dog, and he looks silly for it; never asserted about women, not in a caption or a tag",
+  "chad: the cast name of the generic tall friend; he sides with the jester and nobody is ranked against him",
+  "4.25: the only person given a number is the jester; the other two ratings are a plant and a dog"
+ ],
+ "notes": "23 spoken words in 15 s. Depth 5: an outsider laughs at \"it's a dog\" without knowing the word. The skit needs a low-poly dog prop; if the maker has none, the dog can enter as a tail and a head at the bottom of the couch shot.",
+ "hashtags": {
+  "tiktok": [
+   "#embracejester",
+   "#jestermaxxing",
+   "#comedy",
+   "#meme"
+  ],
+  "instagram": [
+   "#embracejester",
+   "#jester",
+   "#comedy",
+   "#streetwear"
+  ]
+ }
+}
