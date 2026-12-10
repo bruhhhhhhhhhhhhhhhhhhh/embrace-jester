@@ -136,6 +136,8 @@ def make_print(design, tee_dark, out):
 
 def tee_from(design):
     t = design.lower()
+    if re.search(r'black (heavyweight )?tee|washed black|black heavyweight', t):
+        return (0.035, 0.035, 0.04), True
     if 'cream' in t or 'white' in t or 'off-white tee' in t:
         return (0.78, 0.74, 0.64), False
     if 'grey' in t or 'gray' in t:
