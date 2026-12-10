@@ -47,7 +47,7 @@ const ProductGallery = ({ images, name, colour }: ProductGalleryProps) => {
 
   const label = (i: number) => `${name}${colour ? ` in ${colour}` : ""}, image ${i + 1} of ${total}`;
   const navButton =
-    "absolute top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-ej-line bg-ej-black/80 text-ej-bone backdrop-blur transition-colors hover:bg-ej-bone hover:text-ej-black disabled:opacity-0";
+    "absolute top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-ej-black/70 text-ej-bone backdrop-blur transition-colors hover:bg-ej-bone hover:text-ej-black disabled:opacity-0";
 
   return (
     <section aria-roledescription="carousel" aria-label={`${name} images`}>
@@ -100,7 +100,7 @@ const ProductGallery = ({ images, name, colour }: ProductGalleryProps) => {
             <button type="button" className={cn(navButton, "right-3")} onClick={() => go(index + 1)} disabled={index >= total - 1} aria-label="Next image">
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </button>
-            <p className="label absolute bottom-3 left-3 bg-ej-black/80 px-2 py-1 text-[11px] text-ej-bone" aria-hidden="true">
+            <p className="num absolute bottom-3 left-3 rounded-full bg-ej-black/75 px-2.5 py-1 text-[12px] font-semibold text-ej-bone backdrop-blur" aria-hidden="true">
               {index + 1} / {total}
             </p>
           </>
@@ -117,7 +117,7 @@ const ProductGallery = ({ images, name, colour }: ProductGalleryProps) => {
                 aria-label={`Show image ${i + 1}`}
                 aria-current={i === index ? "true" : undefined}
                 className={cn(
-                  "block w-full border bg-[#111] transition-colors",
+                  "block w-full overflow-hidden rounded-lg border bg-[#111] transition-colors",
                   i === index ? "border-ej-bone" : "border-ej-line hover:border-ej-bone/60"
                 )}
               >

@@ -1,23 +1,37 @@
-import { useMemo, useState } from "react";
-import { Link, NavLink, useParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import NotificationBar from "@/components/NotificationBar";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import ProductCard from "@/components/ProductCard";
+import PlayingCard from "@/components/deck/PlayingCard";
+import NextDropCard from "@/components/deck/NextDropCard";
 import { useCatalog } from "@/components/catalog/catalog";
 import CatalogStatus from "@/components/catalog/CatalogStatus";
+import { useDeal } from "@/components/motion/useDeal";
 import { isNewProduct, toTimestamp } from "@/lib/productFreshness";
+import { liveOnly } from "@/lib/hand";
 import { CARD_RANKS } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 
 const CATEGORY_LABELS: Record<string, string> = {
-  all: "The Deck",
+  all: "The deck",
   new: "New",
   hoodies: "Hoodies",
   tees: "Tees",
   bottoms: "Bottoms",
   outerwear: "Outerwear",
   accessories: "Accessories",
+};
+
+const useMedia = (query: string) => {
+  const [match, setMatch] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const onChange = () => setMatch(media.matches);
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, [query]);
+  return match;
 };
 
 type SortKey = "featured" | "newest" | "price-asc" | "price-desc";
@@ -27,12 +41,10 @@ const Shop = () => {
   const category = (params.category ?? "all").toLowerCase();
   const { products, loading } = useCatalog();
   const [sort, setSort] = useState<SortKey>("featured");
+  const gridRef = useRef<HTMLUListElement>(null);
+  const narrow = useMedia("(max-width: 639px)");
 
-  // Only the real catalogue; the static fallback list has placeholder prices.
-  const catalogue = useMemo(
-    () => products.filter((product) => product.source === "printify" && product.status !== "draft"),
-    [products]
-  );
+  const catalogue = useMemo(() => liveOnly(products), [products]);
 
   const categories = useMemo(() => {
     const present = new Set(catalogue.map((product) => product.category).filter(Boolean) as string[]);
@@ -53,53 +65,56 @@ const Shop = () => {
     return next;
   }, [catalogue, category, sort]);
 
+  useDeal(gridRef, { from: "center", key: `${category}-${sort}-${shown.length}` });
+
   const label = CATEGORY_LABELS[category] ?? "Shop";
 
   return (
-    <div className="min-h-screen bg-ej-black">
+    <div className="min-h-screen">
       <NotificationBar />
       <Header />
-      <main id="main" className="mx-auto max-w-7xl px-5 pb-20 pt-8 lg:px-8 lg:pt-12">
-        <p className="label text-ej-mute">Shop</p>
-        <h1 className="mt-2 font-display text-[52px] font-normal normal-case leading-none tracking-normal text-ej-bone lg:text-[80px]">
-          {label}
-        </h1>
-        <p className="mt-3 max-w-md text-[15px] leading-relaxed text-ej-mute">
-          Heavyweight blanks, printed to order. Free US shipping over $100.
-        </p>
+      <main id="main" className="mx-auto max-w-7xl px-5 pb-24 pt-10 lg:px-8 lg:pt-16">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
+          <div>
+            <h1 className="font-display text-[52px] leading-none text-ej-bone lg:text-[96px]">{label}.</h1>
+            <p className="mt-3 max-w-md text-[16px] leading-relaxed text-ej-mute">
+              Heavyweight tees, printed when you order. Tap <span className="font-semibold text-ej-bone">+</span> on a card to add it in
+              your size.
+            </p>
+          </div>
+          <p className="num pb-1 text-[14px] text-ej-mute" aria-hidden="true">
+            {shown.length} {shown.length === 1 ? "card" : "cards"}
+          </p>
+        </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-y border-ej-line py-3">
+        <div className="sticky top-[60px] z-30 -mx-5 mt-8 flex items-center justify-between gap-3 border-y border-white/[0.06] bg-ej-black/85 px-5 py-2.5 backdrop-blur-xl lg:top-[76px] lg:mx-0 lg:rounded-full lg:border lg:px-2.5">
           <nav aria-label="Categories">
-            <ul className="flex flex-wrap gap-2">
-              {categories.map((key) => (
-                <li key={key}>
-                  <NavLink
-                    to={key === "all" ? "/shop" : `/shop/${key}`}
-                    end
-                    className={({ isActive }) =>
-                      cn(
-                        "label inline-flex h-10 items-center border px-4 text-[12px] transition-colors",
-                        isActive
-                          ? "border-ej-bone bg-ej-bone text-ej-black"
-                          : "border-ej-line text-ej-bone hover:border-ej-bone/60"
-                      )
-                    }
-                  >
-                    {key === "all" ? "All" : CATEGORY_LABELS[key]}
-                  </NavLink>
-                </li>
-              ))}
+            <ul className="no-scrollbar flex gap-2 overflow-x-auto">
+              {categories.map((key) => {
+                const active = key === category;
+                return (
+                  <li key={key}>
+                    <Link
+                      to={key === "all" ? "/shop" : `/shop/${key}`}
+                      aria-current={active ? "page" : undefined}
+                      className="ej-chip"
+                    >
+                      {key === "all" ? "All" : CATEGORY_LABELS[key]}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </nav>
-          <div className="flex items-center gap-3">
-            <label htmlFor="shop-sort" className="text-[14px] text-ej-mute">
+          <div className="flex items-center gap-2">
+            <label htmlFor="shop-sort" className="sr-only text-[14px] text-ej-mute sm:not-sr-only">
               Sort
             </label>
             <select
               id="shop-sort"
               value={sort}
               onChange={(event) => setSort(event.target.value as SortKey)}
-              className="h-10 border border-ej-field bg-ej-black px-3 text-[14px] text-ej-bone focus:border-ej-bone"
+              className="h-11 max-w-[150px] rounded-full border border-ej-field bg-ej-black px-3.5 text-[14px] font-semibold text-ej-bone focus:border-ej-bone sm:max-w-none"
             >
               <option value="featured">Featured</option>
               <option value="newest">Newest</option>
@@ -116,31 +131,37 @@ const Shop = () => {
 
         <h2 className="sr-only">Products</h2>
         {shown.length ? (
-          <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
+          <ul ref={gridRef} className="mt-10 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
             {shown.map((product, index) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                rank={CARD_RANKS[index % CARD_RANKS.length]}
-                priority={index < 4}
-              />
+              <li key={product.id} data-deal>
+                <PlayingCard
+                  product={product}
+                  rank={CARD_RANKS[index % CARD_RANKS.length]}
+                  priority={index < 4}
+                  compact={narrow}
+                  sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw"
+                />
+              </li>
             ))}
-          </div>
+            <li data-deal>
+              <NextDropCard compact={narrow} />
+            </li>
+          </ul>
         ) : loading ? (
-          <div className="mt-8 grid grid-cols-2 gap-x-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6" aria-hidden="true">
+          <div className="mt-10 grid grid-cols-2 gap-x-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6" aria-hidden="true">
             {[0, 1].map((key) => (
-              <div key={key} className="aspect-[4/5] animate-pulse border border-ej-line bg-ej-card" />
+              <div key={key} className="aspect-[5/7] animate-pulse rounded-card border border-ej-line bg-ej-card" />
             ))}
           </div>
         ) : (
-          <div className="mt-10 border border-ej-line bg-ej-card px-6 py-14 text-center">
-            <h2 className="text-[20px] font-bold normal-case tracking-normal text-ej-bone">Nothing in this suit yet.</h2>
+          <div className="mt-10 rounded-3xl border border-white/[0.07] bg-ej-felt px-6 py-14 text-center">
+            <h2 className="font-display text-[32px] text-ej-bone">Nothing in this suit yet.</h2>
             <p className="mt-2 text-[15px] text-ej-mute">Drop 01 is on the way. Get the alert, or see the rest of the deck.</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Link to="/shop" className="label inline-flex h-12 items-center bg-ej-bone px-6 text-ej-black">
+              <Link to="/shop" className="ej-btn ej-btn-bone">
                 See all
               </Link>
-              <Link to="/#drop-01" className="label inline-flex h-12 items-center border border-ej-bone px-6 text-ej-bone">
+              <Link to="/#drop-01" className={cn("ej-btn ej-btn-line")}>
                 Drop 01 alerts
               </Link>
             </div>

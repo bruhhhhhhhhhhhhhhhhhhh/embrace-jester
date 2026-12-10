@@ -1,15 +1,13 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import NotificationBar from "@/components/NotificationBar";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Hero from "@/components/home/Hero";
-import Ticker from "@/components/home/Ticker";
-import Deck from "@/components/home/Deck";
+import TheHand from "@/components/home/TheHand";
 import DropPreview from "@/components/home/DropPreview";
+import HowItsMade from "@/components/home/HowItsMade";
 import HouseRules from "@/components/home/HouseRules";
-import Band from "@/components/home/Band";
-import Faq from "@/components/home/Faq";
+import { scrollToTarget } from "@/lib/motion";
 
 const Index = () => {
   const { hash } = useLocation();
@@ -19,22 +17,18 @@ const Index = () => {
     if (!hash) return;
     const target = document.getElementById(hash.slice(1));
     if (!target) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    requestAnimationFrame(() => target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }));
+    requestAnimationFrame(() => scrollToTarget(target));
   }, [hash]);
 
   return (
-    <div className="min-h-screen bg-ej-black">
-      <NotificationBar />
-      <Header />
+    <div className="min-h-screen">
+      <Header overlay />
       <main id="main">
         <Hero />
-        <Ticker />
-        <Deck />
+        <TheHand />
         <DropPreview />
+        <HowItsMade />
         <HouseRules />
-        <Band />
-        <Faq />
       </main>
       <Footer />
     </div>

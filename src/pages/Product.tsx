@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowRight, CreditCard, RefreshCcw, Ruler, Truck } from "lucide-react";
+import PlayingCard from "@/components/deck/PlayingCard";
+import { emitDealt } from "@/lib/hand";
 import NotificationBar from "@/components/NotificationBar";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import ProductCard from "@/components/ProductCard";
 import ProductGallery from "@/components/product/ProductGallery";
 import { useCatalog } from "@/components/catalog/catalog";
 import { useCartActions } from "@/components/cart/cart";
@@ -43,7 +44,7 @@ const DESCRIPTION_OVERRIDES: Record<string, string> = {
 const COLLAPSED_SWATCHES = 14;
 
 const PageShell = ({ children }: { children: React.ReactNode }) => (
-  <div className="min-h-screen bg-ej-black">
+  <div className="min-h-screen">
     <NotificationBar />
     <Header />
     {children}
@@ -133,13 +134,13 @@ const Product = () => {
     return (
       <PageShell>
         <main id="main" className="mx-auto max-w-xl px-5 py-24 text-center">
-          <p className="label text-ej-mute">{loading ? "Shuffling" : "Not found"}</p>
-          <h1 className="mt-3 font-display text-5xl font-normal normal-case tracking-normal text-ej-bone">
+          <p className="text-[14px] font-semibold text-ej-mute">{loading ? "Shuffling" : "Not found"}</p>
+          <h1 className="mt-3 font-display text-5xl text-ej-bone">
             {loading ? "Dealing the card…" : "This card left the deck."}
           </h1>
           {!loading ? (
-            <Link to="/shop" className="label mt-8 inline-flex h-12 items-center bg-ej-bone px-7 text-ej-black">
-              Shop the deck
+            <Link to="/shop" className="ej-btn ej-btn-bone mt-8">
+              See the deck
             </Link>
           ) : null}
         </main>
@@ -161,7 +162,7 @@ const Product = () => {
     .slice(0, 4);
   const selectionLabel = [colour, size].filter(Boolean).join(" · ");
 
-  const addToCart = (): boolean => {
+  const addToCart = (from?: HTMLElement | null, silent = false): boolean => {
     if (soldOut) return false;
     if (product.sizes?.length && !size) {
       setSizeError(true);
@@ -191,15 +192,19 @@ const Product = () => {
         : undefined,
     });
     trackConversionEvent("pdp_add_to_cart", { productId: product.id });
-    toast.success("Added to your cart", {
-      description: [product.name, selectionLabel].filter(Boolean).join(" · "),
-      action: { label: "View cart", onClick: () => navigate("/cart") },
-    });
+    if (!silent) {
+      emitDealt({
+        name: product.name,
+        detail: selectionLabel,
+        image: galleryImages[0] ?? product.image,
+        from: (from ?? buyRef.current)?.getBoundingClientRect(),
+      });
+    }
     return true;
   };
 
   const buyNow = () => {
-    if (addToCart()) navigate("/checkout");
+    if (addToCart(null, true)) navigate("/checkout");
   };
 
   return (
@@ -209,25 +214,29 @@ const Product = () => {
           <ol className="flex flex-wrap items-center gap-2 text-[13px] text-ej-mute">
             <li><Link to="/" className="inline-flex min-h-6 items-center hover:text-ej-bone">Home</Link></li>
             <li aria-hidden="true">/</li>
-            <li><Link to="/shop" className="inline-flex min-h-6 items-center hover:text-ej-bone">Shop</Link></li>
+            <li><Link to="/shop" className="inline-flex min-h-6 items-center hover:text-ej-bone">The deck</Link></li>
             <li aria-hidden="true">/</li>
             <li aria-current="page" className="max-w-[18ch] truncate text-ej-bone sm:max-w-none">{product.name}</li>
           </ol>
         </nav>
 
         <div className="mx-auto mt-4 grid max-w-7xl gap-8 lg:mt-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14 lg:px-8">
-          <div className="lg:sticky lg:top-24 lg:self-start">
-            <ProductGallery images={galleryImages} name={product.name} colour={colour} />
+          <div className="px-3 lg:sticky lg:top-24 lg:self-start lg:px-0">
+            <div className="ej-back relative rounded-[22px] p-[10px] shadow-card lg:p-[14px]">
+              <div className="relative overflow-hidden rounded-[14px] bg-[#0a0909]">
+                <ProductGallery images={galleryImages} name={product.name} colour={colour} />
+              </div>
+            </div>
           </div>
 
           <div className="px-5 lg:px-0">
-            <p className="label text-ej-mute">Core deck · Made to order</p>
-            <h1 className="mt-2 text-[26px] font-bold normal-case leading-[1.15] tracking-[-0.01em] text-ej-bone lg:text-[34px]">
+            <p className="text-[14px] font-semibold text-ej-mute">The deck · Printed when you order</p>
+            <h1 className="mt-2 text-balance text-[28px] font-extrabold leading-[1.1] tracking-[-0.02em] text-ej-bone lg:text-[40px]">
               {product.name}
             </h1>
 
             <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <p className="text-[24px] font-bold text-ej-bone">
+              <p className="num text-[26px] font-extrabold text-ej-bone">
                 {showFrom ? <span className="text-[16px] font-medium text-ej-mute">From </span> : null}
                 {formatMoney(price)}
               </p>
@@ -254,9 +263,9 @@ const Product = () => {
                         className="peer sr-only"
                       />
                       <span
-                        className="block h-11 w-11 border border-ej-line p-1 transition-colors peer-checked:border-ej-bone peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ej-bone hover:border-ej-bone/60"
+                        className="block h-11 w-11 rounded-full border border-ej-line p-1 transition-colors peer-checked:border-ej-bone peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ej-bone hover:border-ej-bone/60"
                       >
-                        <span className="block h-full w-full border border-white/15" style={{ backgroundColor: entry.hex }} />
+                        <span className="block h-full w-full rounded-full border border-white/15" style={{ backgroundColor: entry.hex }} />
                       </span>
                       <span className="sr-only">{entry.name}</span>
                     </label>
@@ -266,7 +275,7 @@ const Product = () => {
                       type="button"
                       onClick={() => setShowAllColours((value) => !value)}
                       aria-expanded={showAllColours}
-                      className="inline-flex h-11 items-center border border-ej-line px-3 text-[13px] font-semibold text-ej-bone hover:border-ej-bone/60"
+                      className="inline-flex h-11 items-center rounded-full border border-ej-line px-4 text-[13px] font-semibold text-ej-bone hover:border-ej-bone/60"
                     >
                       {showAllColours ? "Fewer" : `+${coloursAvailable.length - COLLAPSED_SWATCHES} more`}
                     </button>
@@ -289,7 +298,7 @@ const Product = () => {
                       Size guide
                     </button>
                   </DialogTrigger>
-                  <DialogContent className="max-h-[90svh] max-w-lg overflow-y-auto border-ej-line bg-ej-black">
+                  <DialogContent data-lenis-prevent className="max-h-[90svh] max-w-lg overflow-y-auto rounded-2xl border-ej-line bg-ej-black">
                     <DialogHeader>
                       <DialogTitle className="pr-10 text-left text-xl text-ej-bone">Size guide</DialogTitle>
                       <DialogDescription className="text-left text-ej-mute">
@@ -301,7 +310,7 @@ const Product = () => {
                       <img
                         src={printifyImage(chart, 1200)}
                         alt={`Size chart for ${product.name} with chest width and body length for each size`}
-                        className="w-full border border-ej-line bg-white"
+                        className="w-full rounded-lg border border-ej-line bg-white"
                         loading="lazy"
                       />
                     ) : (
@@ -334,7 +343,7 @@ const Product = () => {
                         />
                         <span
                           className={cn(
-                            "flex h-12 items-center justify-center border text-[15px] font-semibold transition-colors",
+                            "num flex h-12 items-center justify-center rounded-xl border text-[15px] font-semibold transition-colors",
                             "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ej-bone",
                             "peer-checked:border-ej-bone peer-checked:bg-ej-bone peer-checked:text-ej-black",
                             enabled
@@ -361,17 +370,25 @@ const Product = () => {
             <div ref={buyRef} className="mt-7 grid gap-2">
               <button
                 type="button"
-                onClick={addToCart}
+                onClick={(event) => addToCart(event.currentTarget)}
                 disabled={soldOut}
-                className="label inline-flex h-14 w-full items-center justify-center gap-3 bg-ej-red text-[13px] text-white transition-colors hover:bg-ej-red-hover disabled:cursor-not-allowed disabled:bg-ej-line disabled:text-ej-mute"
+                className="ej-btn ej-btn-red !min-h-14 w-full text-[16px]"
               >
-                {soldOut ? "Sold out" : <>Add to cart<span aria-hidden="true">·</span>{formatMoney(price)}</>}
+                {soldOut ? (
+                  "Sold out"
+                ) : (
+                  <>
+                    <span className="ej-suit !bg-white" aria-hidden="true" />
+                    Add to hand<span aria-hidden="true" className="opacity-60">·</span>
+                    <span className="num">{formatMoney(price)}</span>
+                  </>
+                )}
               </button>
               {!soldOut ? (
                 <button
                   type="button"
                   onClick={buyNow}
-                  className="label inline-flex h-12 w-full items-center justify-center gap-2 border border-ej-bone/70 text-ej-bone transition-colors hover:bg-ej-bone hover:text-ej-black"
+                  className="ej-btn ej-btn-line w-full"
                 >
                   Buy now
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -379,7 +396,7 @@ const Product = () => {
               ) : null}
             </div>
 
-            <ul className="mt-5 space-y-3 border-y border-ej-line py-5 text-[14px] leading-snug text-ej-mute">
+            <ul className="mt-5 space-y-3 rounded-2xl border border-white/[0.07] bg-ej-felt/70 p-4 text-[14px] leading-snug text-ej-mute">
               <li className="flex gap-3">
                 <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-ej-bone" aria-hidden="true" />
                 <span>{EXPRESS_LINE}</span>
@@ -443,12 +460,12 @@ const Product = () => {
 
         {related.length ? (
           <section aria-labelledby="related-title" className="mx-auto mt-20 max-w-7xl px-5 lg:px-8">
-            <h2 id="related-title" className="font-display text-[40px] font-normal normal-case leading-none tracking-normal text-ej-bone lg:text-[56px]">
-              Complete the hand
+            <h2 id="related-title" className="font-display text-[40px] leading-none text-ej-bone lg:text-[56px]">
+              Complete the hand.
             </h2>
-            <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
+            <div className="mt-8 grid max-w-3xl grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:gap-x-6">
               {related.map((item, index) => (
-                <ProductCard key={item.id} product={item} rank={CARD_RANKS[(index + 1) % CARD_RANKS.length]} />
+                <PlayingCard key={item.id} product={item} rank={CARD_RANKS[(index + 1) % CARD_RANKS.length]} compact sizes="(min-width: 640px) 240px, 46vw" />
               ))}
             </div>
           </section>
@@ -459,7 +476,7 @@ const Product = () => {
         <aside
           aria-label="Quick add to cart"
           className={cn(
-            "fixed inset-x-0 bottom-0 z-30 border-t border-ej-line bg-ej-black/95 pb-[env(safe-area-inset-bottom)] backdrop-blur transition-transform duration-200 md:hidden",
+            "fixed inset-x-0 bottom-0 z-30 rounded-t-[22px] border-t border-white/10 bg-ej-felt/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_40px_rgba(0,0,0,.6)] backdrop-blur-xl transition-transform duration-300 md:hidden",
             barVisible ? "translate-y-0" : "pointer-events-none translate-y-full"
           )}
           aria-hidden={!barVisible}
@@ -468,22 +485,22 @@ const Product = () => {
             <img
               src={printifyImage(galleryImages[0] ?? product.image, 200)}
               alt=""
-              className="h-12 w-12 shrink-0 border border-ej-line object-cover"
+              className="h-14 w-10 shrink-0 rounded-md border border-white/10 object-cover"
             />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[14px] font-semibold text-ej-bone">{product.name}</p>
-              <p className="truncate text-[13px] text-ej-mute">
+              <p className="num truncate text-[13px] text-ej-mute">
                 {formatMoney(price)}
                 {selectionLabel ? ` · ${selectionLabel}` : ""}
               </p>
             </div>
             <button
               type="button"
-              onClick={addToCart}
+              onClick={(event) => addToCart(event.currentTarget)}
               tabIndex={barVisible ? 0 : -1}
-              className="label inline-flex h-12 shrink-0 items-center bg-ej-red px-5 text-[12px] text-white transition-colors hover:bg-ej-red-hover"
+              className="ej-btn ej-btn-red !min-h-12 shrink-0 !px-5 text-[15px]"
             >
-              {size || !product.sizes?.length ? "Add to cart" : "Pick size"}
+              {size || !product.sizes?.length ? "Add to hand" : "Pick a size"}
             </button>
           </div>
         </aside>

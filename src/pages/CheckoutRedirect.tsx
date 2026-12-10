@@ -57,29 +57,30 @@ const CheckoutRedirect = () => {
   }, [items]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <NotificationBar />
       <Header />
-      <main id="main" className="container mx-auto max-w-xl px-4 py-20 text-center">
+      <main id="main" className="mx-auto flex max-w-xl flex-col items-center px-5 py-20 text-center">
+        <div aria-hidden="true" className="ej-back mb-8 aspect-[5/7] w-24 rounded-[10px] shadow-card motion-safe:animate-[ej-deal-in_.9s_var(--ease-deal)_both]" />
         {!items.length ? (
           <>
-            <h1 className="font-heading text-3xl font-bold uppercase">Your cart is empty</h1>
-            <Link to="/shop" className="mt-6 inline-block border border-foreground px-5 py-3 text-sm font-bold">
-              Shop the deck
+            <h1 className="font-display text-[40px] leading-tight text-ej-bone">No cards to play.</h1>
+            <Link to="/shop" className="ej-btn ej-btn-bone mt-8">
+              See the deck
             </Link>
           </>
         ) : error ? (
           <>
-            <h1 className="font-heading text-3xl font-bold uppercase">Checkout stopped</h1>
-            <p className="mt-3 text-muted-foreground">{error}</p>
-            <Link to="/cart" className="mt-6 inline-block border border-foreground px-5 py-3 text-sm font-bold">
-              Back to cart
+            <h1 className="font-display text-[40px] leading-tight text-ej-bone">Checkout stopped.</h1>
+            <p className="mt-3 text-[16px] text-ej-mute">{error}</p>
+            <Link to="/bag" className="ej-btn ej-btn-bone mt-8">
+              Back to your hand
             </Link>
           </>
         ) : (
           <>
-            <h1 className="font-heading text-3xl font-bold uppercase">Taking you to secure payment</h1>
-            <p className="mt-3 text-muted-foreground">Payment runs on Stripe. Shipping address is asked there.</p>
+            <h1 className="font-display text-[40px] leading-tight text-ej-bone">Playing your hand…</h1>
+            <p className="mt-3 text-[16px] text-ej-mute">Taking you to secure payment on Stripe. Your shipping address is asked there.</p>
           </>
         )}
       </main>

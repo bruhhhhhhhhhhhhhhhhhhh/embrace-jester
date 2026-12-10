@@ -404,7 +404,7 @@ const pages: PageDefinition[] = [
 const homepageFallback = {
   title: legal.brandName,
   description:
-    'Embrace Jester: black, bone and red streetwear for men who measured their canthal tilt and decided to laugh. Printed to order. Free US shipping over $100.',
+    'Heavyweight tees for men who rated themselves, then laughed. Printed when you order. Free US shipping over $100.',
 };
 
 const escapeHtml = (value: string) =>
@@ -471,11 +471,11 @@ const renderPageMarkup = (page: PageDefinition) => {
 
 // Shown for a moment before the app loads (and to crawlers). Same colours as the live hero, so there is no flash.
 const renderHomeFallback = () => `
-  <div style="min-height:100vh;background:#0b0b0b;color:#efe9df;font-family:Archivo,ui-sans-serif,system-ui,sans-serif;">
-    <div style="background:#c8102e;color:#fff;text-align:center;font-size:13px;font-weight:600;padding:9px 16px;">Free US shipping over $100</div>
-    <main style="max-width:1040px;margin:0 auto;padding:72px 32px 64px;">
-      <h1 style="margin:0;font-family:UnifrakturMaguntia,serif;font-weight:400;font-size:64px;line-height:.9;letter-spacing:0;text-transform:none;">Embrace the jester.</h1>
-      <p style="margin:20px 0 0;max-width:30ch;font-size:17px;line-height:1.4;color:#efe9df;">${escapeHtml(homepageFallback.description)}</p>
+  <div style="min-height:100vh;background:#0d0c0b;color:#efe9df;font-family:'EJ Grotesk',system-ui,sans-serif;">
+    <main style="max-width:1040px;margin:0 auto;padding:96px 22px 64px;">
+      <p style="margin:0;font-size:14px;color:#b9b2a6;">Embrace Jester</p>
+      <h1 style="margin:10px 0 0;font-family:'EJ Didone',Georgia,serif;font-style:italic;font-weight:800;font-size:48px;line-height:1;letter-spacing:-0.01em;">It’s over. We’re so back.</h1>
+      <p style="margin:16px 0 0;max-width:32ch;font-size:16px;line-height:1.42;color:#b9b2a6;">${escapeHtml(homepageFallback.description)}</p>
       <nav aria-label="Site" style="display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:40px;font-size:14px;">
         ${[{ href: '/shop', label: 'Shop' }, ...legalLinks].map((item) => anchor(item.href, item.label)).join('')}
       </nav>

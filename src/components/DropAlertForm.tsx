@@ -54,7 +54,7 @@ const DropAlertForm = ({ source, className, cta = "Get alerts" }: DropAlertFormP
 
   return (
     <form className={cn("w-full", className)} onSubmit={onSubmit} noValidate>
-      <label htmlFor={inputId} className="label mb-2 block text-ej-bone">
+      <label htmlFor={inputId} className="mb-2 block text-[14px] font-semibold text-ej-bone">
         Email for drop alerts
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -71,12 +71,12 @@ const DropAlertForm = ({ source, className, cta = "Get alerts" }: DropAlertFormP
           aria-invalid={invalid || undefined}
           aria-describedby={`${statusId} ${noteId}`}
           placeholder="you@example.com"
-          className="h-12 w-full min-w-0 sm:w-auto sm:flex-1 border border-ej-field bg-ej-black px-4 text-base text-ej-bone placeholder:text-[#8a857d] focus:border-ej-bone focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ej-bone aria-[invalid]:border-ej-red-text"
+          className="h-[52px] w-full min-w-0 rounded-full border border-ej-field bg-ej-black/70 px-5 sm:w-auto sm:flex-1 text-base text-ej-bone placeholder:text-[#8a857d] focus:border-ej-bone focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ej-bone aria-[invalid]:border-ej-red-text"
         />
         <button
           type="submit"
           disabled={submitting}
-          className="label h-12 shrink-0 bg-ej-bone px-6 text-ej-black transition-colors hover:bg-white disabled:opacity-60"
+          className="ej-btn ej-btn-bone shrink-0 disabled:opacity-60"
         >
           {submitting ? "Saving…" : cta}
         </button>
