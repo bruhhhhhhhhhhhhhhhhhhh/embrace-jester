@@ -1,0 +1,39 @@
+<!DOCTYPE html><html><head><link rel="stylesheet" href="lib.css"><style>
+#hook{left:70px;right:70px;top:280px}
+#hook h1{font:900 96px/1.02 Archivo;margin:0;letter-spacing:-1px}
+#hook p{font:700 44px Archivo;color:#a39d93;margin:20px 0 0}
+#scale{left:80px;width:860px;top:820px;height:400px}
+#line{position:absolute;left:0;right:0;top:120px;height:10px;background:#efe9df;transform-origin:left}
+.tk{position:absolute;top:92px;width:8px;height:66px;background:#efe9df;margin-left:-4px}
+.n{position:absolute;top:180px;width:120px;margin-left:-60px;text-align:center;font:900 58px Archivo}
+.lab{position:absolute;top:262px;width:200px;margin-left:-100px;text-align:center;font:800 30px Archivo;color:#a39d93;letter-spacing:2px}
+#j{position:absolute;top:-70px;width:150px;height:150px;margin-left:-75px;color:#efe9df}
+#off{left:0;right:0;top:1180px;text-align:center}
+#off h2{font-size:104px;line-height:1.05;margin:0}
+#reveal{left:0;right:0;top:230px;text-align:center}
+#reveal img{width:820px}
+#reveal p{font:800 40px Archivo;letter-spacing:8px;color:#a39d93;margin:0}
+</style></head><body><div class="grain"></div>
+<div id="hook" class="abs"><h1>THE PSL SCALE IN 8 SECONDS</h1><p>and where the jester lands</p></div>
+<div id="scale" class="abs"><div id="line"></div><div id="ticks"></div><div id="j" data-mark></div></div>
+<div id="off" class="abs"><h2 class="bf">off the chart.</h2></div>
+<div id="reveal" class="abs"><div data-tee="psl-theory" style="width:800px;height:880px;margin:0 auto 20px"></div><p>PSL THEORY TEE · DROP 01</p></div>
+<div class="handle">EMBRACE JESTER</div>
+<script src="lib.js"></script><script>
+const LABS={1:"",2:"sub-3",3:"",4:"normie",5:"HTN",6:"chadlite",7:"chad",8:"???"};
+const X=n=>(n-1)/7*860;
+$('#ticks').innerHTML=[1,2,3,4,5,6,7,8].map(n=>`<div class="tk" style="left:${X(n)}px"></div><div class="n" style="left:${X(n)}px">${n}</div><div class="lab" style="left:${X(n)}px">${LABS[n]}</div>`).join('');
+window.DURATION=10;
+window.render=(t)=>{
+  const h=$('#hook');h.style.opacity=1-ease(prog(t,6.8,.4));
+  const sc=$('#scale');sc.style.opacity=1-ease(prog(t,6.8,.4));
+  $('#line').style.transform=`scaleX(${ease(prog(t,.6,.8))})`;
+  document.querySelectorAll('.tk,.n,.lab').forEach((e,i)=>{const n=Math.floor(i/3);e.style.opacity=ease(prog(t,.8+n*.18,.3))});
+  // jester walks the scale, hesitates at 7, then flies off the right edge
+  const w=easeIO(prog(t,2.4,2.6)); let x=X(1)+w*X(7);
+  const fly=ease(prog(t,5.3,.9)); x+=fly*560;
+  const j=$('#j'); j.style.left=x+'px'; j.style.opacity=ease(prog(t,2.2,.3)); j.style.transform=`translateY(${-Math.abs(Math.sin(t*7))*22*(1-fly)-fly*120}px) rotate(${fly*40}deg)`;
+  const o=$('#off');o.style.opacity=ease(prog(t,5.6,.4))*(1-ease(prog(t,6.8,.4)));
+  const r=$('#reveal');r.style.opacity=ease(prog(t,7.1,.6));document.querySelector('.handle').style.opacity=1-ease(prog(t,7.1,.6));r.style.transform=`translateY(${(1-ease(prog(t,7.1,.6)))*60}px)`;
+};
+</script></body></html>
