@@ -153,11 +153,11 @@ for p in job.get('props', []):
                 made.append(add('cube', (ix + dxb + 0.05 * ((k3 % 3) - 1), yy + dyb - 0.062, 0.52 + 0.05 * (k3 // 3)), (0.022, 0.006, 0.022), cube_m,
                                 rotation=(0, 0.3 * k3, 0)))
         made.append(add('cylinder', (ix, yy, 0.79), (0.02, 0.02, 0.03), mat('knot', (0.75, 0.85, 1.0), 0.2)))
-        made.append(add('cube', (ix, yy - 0.068, 0.68), (0.085, 0.003, 0.045), mat('label', (0.05, 0.25, 0.85), 0.4)))
-        tc = bpy.data.curves.new('icetext', 'FONT'); tc.body = 'ICE'; tc.align_x = 'CENTER'; tc.align_y = 'CENTER'; tc.size = 0.07
+        made.append(add('cube', (ix, yy - 0.068, 0.68), (0.085, 0.003, 0.045), mat('label', (0.95, 0.95, 0.97), 0.4)))  # white party-ice label, blue lower-case words
+        tc = bpy.data.curves.new('icetext', 'FONT'); tc.body = 'party\nice'; tc.align_x = 'CENTER'; tc.align_y = 'CENTER'; tc.size = 0.04
         to = bpy.data.objects.new('icetext', tc); sc.collection.objects.link(to)
         to.location = (ix, yy - 0.0725, 0.678); to.rotation_euler = (math.pi / 2, 0, 0)
-        tc.materials.append(mat('icetextm', (1, 1, 1), 0.4)); made.append(to)
+        tc.materials.append(mat('icetextm', (0.1, 0.35, 0.85), 0.4)); made.append(to)
         if rig and 'lowerarm_l' in rig.pose.bones:
             for hx_, bone in ((sx, 'lowerarm_l' if sx > 0 else 'lowerarm_r'), (ix, 'lowerarm_l' if ix > 0 else 'lowerarm_r')):
                 tgt = bpy.data.objects.new('carry_' + bone, None); sc.collection.objects.link(tgt); tgt.location = (hx_, yy, 0.88)
