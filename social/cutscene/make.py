@@ -149,12 +149,12 @@ def make_print(design, tee_dark, out):
                 d.polygon([(cx - 22, y + 70), (cx + dx, y + 30 + dy), (cx + 22, y + 70)], fill=red if dx == 0 else ink)
                 d.ellipse((cx + dx - 9, y + 21 + dy, cx + dx + 9, y + 39 + dy), fill=ink)
             d.rectangle((cx - 40, y + 66, cx + 40, y + 80), fill=red); y += 110
-    if not quotes:  # no product line in this video: the small jester crest only
-        red = (200, 16, 46, 255); y = 230
+    if not quotes:  # no product line in this video: the jester crest, big and centred so it reads on a phone
+        red = (200, 16, 46, 255); k = 2.6; cx = W // 2; y0 = 330
         for dx, dy in ((-50, -10), (0, -30), (50, -10)):
-            d.polygon([(cx - 22, y + 70), (cx + dx, y + 30 + dy), (cx + 22, y + 70)], fill=red if dx == 0 else ink)
-            d.ellipse((cx + dx - 9, y + 21 + dy, cx + dx + 9, y + 39 + dy), fill=ink)
-        d.rectangle((cx - 40, y + 66, cx + 40, y + 80), fill=red)
+            d.polygon([(cx - 22 * k, y0 + 70 * k), (cx + dx * k, y0 + (30 + dy) * k), (cx + 22 * k, y0 + 70 * k)], fill=red if dx == 0 else ink)
+            d.ellipse((cx + (dx - 9) * k, y0 + (21 + dy) * k, cx + (dx + 9) * k, y0 + (39 + dy) * k), fill=ink)
+        d.rectangle((cx - 40 * k, y0 + 66 * k, cx + 40 * k, y0 + 80 * k), fill=red)
     im.save(out)
     return out, quotes
 
@@ -257,6 +257,8 @@ def plan(script, cast):
     shown_prop = set()
     shots = []
     last_speaker = None
+    seen = set()
+    wearer = bool(cast.get('jester', {}).get('print'))
     for bi, b in enumerate(beats):
         show = b['show']; low = show.lower()
         say = b.get('say')
@@ -294,8 +296,13 @@ def plan(script, cast):
         if partner not in cast:
             partner = next((w for w in order if w != shot['who']), None)
         shot['partner'] = partner
-        if not shots and partner:
+        if not shots and partner and not shot.get('close'):
             shot['kind'] = 'two'                                    # the opener sets the room
+        elif partner and ('two-shot' in low or 'two shot' in low) and not any(x.get('kind') == 'two' for x in shots[-1:]):
+            shot['kind'] = 'two'                                    # the script asks for both in frame
+        elif partner and shot['who'] not in seen and shots:
+            shot['kind'] = 'two'                                    # a new face enters next to someone we know
+            shot['close'] = False
         elif not say and len({w for k, w in NAMES if k in low}) >= 2 and partner:
             shot['kind'] = 'two'                                    # action between people (the rope opens, he walks in)
         elif shot.get('close') or not partner:
@@ -315,10 +322,15 @@ def plan(script, cast):
                     shot['close'] = False                          # the board has to be in frame
         shot['side'] = side.get(shot['who'], 1)
         shots.append(shot)
+        seen.add(shot['who'])
+        if shot.get('kind') == 'two' and shot.get('partner'):
+            seen.add(shot['partner'])
         if say:
             last_speaker = shot['who']
-    if shots and shots[-1].get('say'):
-        shots[-1]['kind'] = 'single'                                # the payoff lands on a face
+        if say and shot['who'] == 'jester' and wearer and not any(x.get('kind') == 'chest' for x in shots) and bi < len(beats) - 1:
+            shots.append({'who': 'jester', 'kind': 'chest', 'dur': 0.9, 'expr': 'calm', 'side': side.get('jester', 1)})  # the merch, readable
+    if shots and shots[-1].get('say') and not (shots[-1].get('kind') == 'two' and sum(x['who'] == shots[-1]['who'] for x in shots) == 1):
+        shots[-1]['kind'] = 'single'                                # the payoff lands on a face (a newcomer keeps his entrance)
     for s in shots:
         s.setdefault('side', side.get(s['who'], 1))
     return shots, has_print, design, props
@@ -366,6 +378,8 @@ def main():
             s['voice_len'] = tts(kok, s['say'], c['voice'], c.get('speed', 1.0), wav)
             s['cues'] = lipsync(wav, speakable(s['say']), str(out / f'line_{i:02d}.json'))
             s['dur'] = round(max(0.9, s['voice_len'] + lead + tail), 3)
+    if shots and shots[0].get('say'):
+        shots[0]['dur'] = max(shots[0]['dur'], 1.5)          # the opener stays long enough to read the room
     shots[-1]['dur'] = round(shots[-1]['dur'] + 0.45, 3)  # the punchline lands before the hard cut
     t = 0.0
     for s in shots:
@@ -423,7 +437,7 @@ def main():
         elif kind == 'ots':
             job['kind'] = 'single'
         if kind == 'chest':
-            job['print_aim'] = [0.068, -0.225] if has_print else [0.07, -0.22]
+            job['print_aim'] = [0.068, -0.225] if quotes else [0.0, -0.27]
         # the set's props stand behind the speaker so they read in every angle; the cutaway frames one
         placed = []
         for p in props:
@@ -485,7 +499,7 @@ def main():
            '', '[Events]', 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
     for s in shots:
         if s.get('say'):
-            ass.append(f"Dialogue: 0,{ts(s['start'] + 0.04)},{ts(s['start'] + s['dur'] - 0.02)},Sub,,0,0,0,,{s['say']}")
+            ass.append(f"Dialogue: 0,{ts(s['start'] + 0.04)},{ts(s['start'] + s['dur'] - 0.02)},Sub,,0,0,{110 if 'board' in s else 0},,{s['say']}")
     (out / 'subs.ass').write_text('\n'.join(ass) + '\n')
     final = out / f"{script.get('vid', 'cutscene')}.mp4"
     vf = ('scale=1080:1920:flags=lanczos,eq=contrast=1.05:saturation=1.1,'
