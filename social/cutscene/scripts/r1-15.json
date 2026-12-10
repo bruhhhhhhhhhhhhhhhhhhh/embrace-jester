@@ -53,9 +53,15 @@
   {
    "t": 10,
    "dur": 1.5,
-   "show": "The bouncer unhooks the cord without a word of doubt. The jester walks in; the tall friend inside takes a bag of ice off him and claps his shoulder.",
+   "show": "The bouncer unhooks the cord without a word of doubt.",
    "who": "bouncer",
    "say": "go ahead."
+  },
+  {
+   "t": 0,
+   "dur": 1.6,
+   "show": "The jester walks in past the bouncer, speaker in one hand, two bags of ice in the other.",
+   "who": "jester"
   },
   {
    "t": 11.5,

@@ -66,7 +66,7 @@
    },
    {
     "who": "chad",
-    "text": "high iq. mirin.",
+    "text": "mirin.",
     "expr": "calm",
     "close": false
    }
@@ -117,10 +117,16 @@
    "who": "jester"
   },
   {
+   "t": 0,
+   "dur": 1.1,
+   "show": "Close on the rater, defeated, writing '5’11 (HAT)' on his whiteboard.",
+   "who": "rater"
+  },
+  {
    "t": 12,
    "dur": 2,
    "show": "Chad, a head taller than both, nods slowly with his arms folded. The rater stares at his chart.",
-   "say": "high iq. mirin.",
+   "say": "mirin.",
    "who": "chad"
   }
  ],

@@ -303,6 +303,8 @@ def plan(script, cast):
         elif partner and shot['who'] not in seen and shots:
             shot['kind'] = 'two'                                    # a new face enters next to someone we know
             shot['close'] = False
+        elif not say and re.search(r"\b(walks?|walking|steps? (in|past|through)|strolls?|goes in|heads? in|enters?)\b", low):
+            shot['kind'] = 'walk'                                   # the win happens on screen: he walks in
         elif not say and len({w for k, w in NAMES if k in low}) >= 2 and partner:
             shot['kind'] = 'two'                                    # action between people (the rope opens, he walks in)
         elif shot.get('close') or not partner:
@@ -329,8 +331,13 @@ def plan(script, cast):
             last_speaker = shot['who']
         if say and shot['who'] == 'jester' and wearer and not any(x.get('kind') == 'chest' for x in shots) and bi < len(beats) - 1:
             shots.append({'who': 'jester', 'kind': 'chest', 'dur': 0.9, 'expr': 'calm', 'side': side.get('jester', 1)})  # the merch, readable
-    if shots and shots[-1].get('say') and not (shots[-1].get('kind') == 'two' and sum(x['who'] == shots[-1]['who'] for x in shots) == 1):
-        shots[-1]['kind'] = 'single'                                # the payoff lands on a face (a newcomer keeps his entrance)
+    if shots and shots[-1].get('say'):
+        last = shots[-1]
+        if sum(x['who'] == last['who'] and x.get('kind') not in ('chest',) for x in shots) == 1 and last.get('partner'):
+            # a newcomer with the last word: a short wide beat shows him in the room, then the payoff on his face
+            shots.insert(len(shots) - 1, {'who': last['who'], 'kind': 'two', 'partner': last.get('partner'), 'expr': 'calm',
+                                          'close': False, 'dur': 0.8, 'side': last.get('side', 1)})
+        last['kind'] = 'single'; last['close'] = True               # the payoff lands on a face
     for s in shots:
         s.setdefault('side', side.get(s['who'], 1))
     return shots, has_print, design, props
@@ -342,7 +349,8 @@ def main():
     ap.add_argument('scripts'); ap.add_argument('--vid'); ap.add_argument('--out', required=True)
     ap.add_argument('--plan', action='store_true'); ap.add_argument('--fps', type=int, default=24)
     ap.add_argument('--workers', type=int, default=2); ap.add_argument('--samples', type=int, default=3)
-    ap.add_argument('--res', default='540x960')
+    ap.add_argument('--res', default='432x768')
+    ap.add_argument('--look', default='ps2', choices=['ps2', 'clean'], help='ps2: soft, glowy, low-res game-cutscene finish')
     ap.add_argument('--only', help='re-render only these shot numbers (e.g. 1,4) and keep the rest, then re-assemble')
     a = ap.parse_args()
     data = json.loads(Path(a.scripts).read_text())
@@ -436,6 +444,9 @@ def main():
             job['others'] = [{'blend': blends[partner], 'pos': list(lp), 'yaw': yaw_to(lp, (0, 0))}]
         elif kind == 'ots':
             job['kind'] = 'single'
+        nxt = shots[i + 1] if i + 1 < len(shots) else None
+        for o in job.get('others', []):                             # the listener's face: what he says next, if it's a reaction
+            o.setdefault('react', nxt['expr'] if nxt and nxt.get('who') == partner and nxt.get('expr') in ('shock', 'angry', 'disgust', 'sad', 'smug') else 'nod')
         if kind == 'chest':
             job['print_aim'] = [0.0, -0.225] if quotes else [0.0, -0.27]
         # the set's props stand behind the speaker so they read in every angle; the cutaway frames one
@@ -502,10 +513,18 @@ def main():
             ass.append(f"Dialogue: 0,{ts(s['start'] + 0.04)},{ts(s['start'] + s['dur'] - 0.02)},Sub,,0,0,{110 if 'board' in s else 0},,{s['say']}")
     (out / 'subs.ass').write_text('\n'.join(ass) + '\n')
     final = out / f"{script.get('vid', 'cutscene')}.mp4"
-    vf = ('scale=1080:1920:flags=lanczos,eq=contrast=1.05:saturation=1.1,'
-          f"unsharp=5:5:0.45,ass={out / 'subs.ass'}")
+    if a.look == 'ps2':
+        # PS2 cutscene finish: drawn small and soft, a warm bloom, rich colour, a light film of noise, then scaled up;
+        # the yellow subtitles go on last at full size so they stay crisp like the game's
+        vf = ('scale=360:640:flags=bilinear,eq=contrast=1.1:saturation=1.25:gamma=0.97,format=gbrp,split[a][b];'
+              '[b]gblur=sigma=6[g];[a][g]blend=all_mode=screen:all_opacity=0.33,'   # eq must run before gbrp (it shifts colour in RGB)
+              'scale=1080:1920:flags=bicubic,format=yuv420p,noise=alls=5:allf=t,vignette=PI/5,'
+              f"ass={out / 'subs.ass'}")
+    else:
+        vf = ('scale=1080:1920:flags=lanczos,eq=contrast=1.05:saturation=1.1,'
+              f"unsharp=5:5:0.45,ass={out / 'subs.ass'}")
     run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(a.fps), '-i', str(seq / '%05d.jpg'), '-i', str(out / 'mix.wav'),
-         '-vf', vf, '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', '30',
+         '-filter_complex', vf, '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', '30',
          '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-shortest',
          '-map_metadata', '-1', '-map_chapters', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact', '-flags:a', '+bitexact',
          '-bsf:v', 'filter_units=remove_types=6', '-movflags', '+faststart', str(final)])

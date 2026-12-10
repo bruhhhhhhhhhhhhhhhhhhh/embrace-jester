@@ -78,6 +78,29 @@ for k, o in enumerate(job.get('others', [])):
                     for ff, vv in ((f - 1, 0), (f + 1, 1), (f + 3, 0)):
                         kb[n].value = vv; kb[n].keyframe_insert('value', frame=ff)
             f += rnd.randint(50, 90)
+    # the listener reacts: a nod or two while the other one talks, and his face changes if the script asks
+    arm = next((x for x in objs if x.type == 'ARMATURE'), None)
+    if arm and 'head' in arm.pose.bones:
+        hb2 = arm.pose.bones['head']; hb2.rotation_mode = 'XYZ'
+        t = rnd.randint(max(2, int(F * 0.2)), max(3, int(F * 0.55)))
+        nods = ((1, 0), (t, 0), (t + 4, -7), (t + 9, 1), (t + 13, -4), (t + 18, 0)) if o.get('react', 'nod') == 'nod' else \
+               ((1, 0), (t, 0), (t + 3, 4), (t + 30, 3))   # a pull-back for shock
+        tilt = rnd.uniform(-3, 3)
+        for ff, ang in nods:
+            if ff <= F:
+                hb2.rotation_euler = (math.radians(ang), math.radians(tilt), 0); hb2.keyframe_insert('rotation_euler', frame=ff)
+    if ob and ob.data.shape_keys and o.get('react') in ('shock', 'smug', 'sad', 'angry', 'disgust'):
+        kb = ob.data.shape_keys.key_blocks
+        R = {'shock': {'browInnerUp': 0.8, 'eyeWideLeft': 0.6, 'eyeWideRight': 0.6, 'jawOpen': 0.15},
+             'smug': {'mouthSmileLeft': 0.5, 'mouthSmileRight': 0.2, 'eyeSquintLeft': 0.2, 'eyeSquintRight': 0.2},
+             'sad': {'browInnerUp': 0.6, 'mouthFrownLeft': 0.4, 'mouthFrownRight': 0.4},
+             'angry': {'browDownLeft': 0.7, 'browDownRight': 0.7, 'mouthFrownLeft': 0.3, 'mouthFrownRight': 0.3},
+             'disgust': {'noseSneerLeft': 0.5, 'noseSneerRight': 0.5, 'browDownLeft': 0.4, 'browDownRight': 0.4}}[o['react']]
+        t2 = max(2, int(F * 0.35))
+        for n, v in R.items():
+            if n in kb:
+                kb[n].value = 0; kb[n].keyframe_insert('value', frame=t2 - 3)
+                kb[n].value = v; kb[n].keyframe_insert('value', frame=t2 + 3)
     bpy.context.view_layer.update()
     if ob:
         top = max((ob.matrix_world @ v.co).z for v in ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh().vertices)
@@ -116,10 +139,10 @@ for p in job.get('props', []):
         for dz, rr in ((0.07, 0.055), (-0.07, 0.08)):
             made.append(add('cylinder', (sx, yy - 0.091, 0.6 + dz), (rr, rr, 0.005), mat('cone', (0.12, 0.12, 0.12), 0.4), rotation=(math.pi / 2, 0, 0)))
         made.append(add('cube', (sx, yy, 0.8), (0.07, 0.012, 0.012), mat('handle', (0.05, 0.05, 0.05), 0.5)))
-        ice = mat('ice', (0.82, 0.9, 1.0), 0.12)
+        ice = mat('ice', (0.82, 0.9, 1.0), 0.38)
         bi = ice.node_tree.nodes['Principled BSDF']
         if 'Transmission Weight' in bi.inputs:
-            bi.inputs['Transmission Weight'].default_value = 0.55
+            bi.inputs['Transmission Weight'].default_value = 0.3
         for dxb, dyb in ((0.0, 0.0), (-0.09 * sg, 0.07)):  # two bags of ice, knotted together
             bag = add('uv_sphere', (ix + dxb, yy + dyb, 0.63), (0.11, 0.075, 0.15), ice); bpy.ops.object.shade_smooth(); made.append(bag)
         made.append(add('cylinder', (ix, yy, 0.79), (0.02, 0.02, 0.03), mat('knot', (0.75, 0.85, 1.0), 0.2)))
@@ -136,7 +159,33 @@ for p in job.get('props', []):
             a = k2 * 2.4
             made.append(add('uv_sphere', (x + 0.15 * math.cos(a), y + 0.15 * math.sin(a), 0.6 + 0.08 * (k2 % 3)), (0.05, 0.13, 0.3), leaf))
         p['center'] = V((x, y, 0.6)); p['size'] = 1.0
+    p['made'] = made
     props.append(p)
+
+# ---------- a walk: he crosses the frame toward camera (waist-up, so a glide with a step bob reads as walking) ----------
+walk_from = walk_to = None
+if kind == 'walk' and rig:
+    # what he carries moves with him: the same offsets keyed on each object (parenting to the scaled rig misplaced them)
+    carried = [o for p in props if p['type'] == 'speaker' for o in p.get('made', [])]
+    carried += [o for o in bpy.data.objects if o.name.startswith('carry_')]
+    base = {o.name: o.location.copy() for o in carried}
+    walk_from, walk_to = V((0.1 * side, 0.9, 0)), V((-0.05 * side, -0.6, 0))
+    steps = 1.8  # per second
+    for f in range(1, F + 1, 2):
+        u = (f - 1) / max(1, F - 1)
+        ph = (f - 1) / fps * steps * math.pi
+        off = walk_from.lerp(walk_to, u) + V((0.012 * math.sin(ph), 0, 0.022 * abs(math.sin(ph))))
+        rig.location = off; rig.keyframe_insert('location', frame=f)
+        rig.rotation_euler = (0, 0, yaw0 + math.radians(2.5 * math.sin(ph)))
+        rig.keyframe_insert('rotation_euler', frame=f)
+        for o in carried:
+            o.location = base[o.name] + off; o.keyframe_insert('location', frame=f)
+    for b, sgn in (('upperarm_l', 1), ('upperarm_r', -1)):  # arm swing
+        if b in rig.pose.bones and not any(c.type == 'IK' for c in rig.pose.bones[b.replace('upper', 'lower')].constraints):
+            pb = rig.pose.bones[b]; pb.rotation_mode = 'XYZ'; base = pb.rotation_euler.copy()
+            for f in range(1, F + 1, 3):
+                ph = (f - 1) / fps * steps * math.pi
+                pb.rotation_euler = (base.x + math.radians(9 * sgn * math.sin(ph)), base.y, base.z); pb.keyframe_insert('rotation_euler', frame=f)
 
 if job.get('hide_speaker'):  # a cutaway to an object: nobody in the way
     for o in own:
@@ -205,6 +254,12 @@ if kind == 'chest':
     for d in (0.8, 0.72):
         path.append((aim + V((0.08 * side * d, -d, 0.02)), aim))
     cd.dof.aperture_fstop = 4.0  # the print is the point of this shot: keep all of it sharp
+elif kind == 'walk' and walk_from is not None:
+    cam_at = V((0.9 * side, -2.4, hz - 0.12))
+    for wp in (walk_from, walk_to):
+        aim = V((hx + wp.x, hy + wp.y, hz - 0.28))
+        path.append((cam_at, aim))
+    cd.lens = 42; cd.dof.aperture_fstop = 4.0
 elif kind == 'ots' and others:
     o = others[0]
     # over the listener's shoulder: the camera sits on the speaker's eyeline, a little to the far side of the
@@ -244,7 +299,8 @@ for f, (loc, aim) in zip((1, F), path):
     cam.location = loc
     cam.rotation_euler = (aim - loc).to_track_quat('-Z', 'Y').to_euler()
     cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
-cd.dof.focus_distance = (path[0][1] - path[0][0]).length
+for f, (loc, aim) in zip((1, F), path):  # focus follows the subject (the walk comes closer)
+    cd.dof.focus_distance = (aim - loc).length; cd.dof.keyframe_insert('focus_distance', frame=f)
 
 # ---------- face: expression + blinks + lip-sync ----------
 EXPR = {
@@ -304,6 +360,41 @@ if job.get('speaking'):
         key(n, round(a), 0.0); key(n, round(s + 0.5), amt * mouth); key(n, round(max(s + 1, e - 0.5)), amt * 0.9 * mouth); key(n, round(b), 0.0)
         if c['value'] in 'DE':
             key('jawOpen', round(s), expr.get('jawOpen', 0) + 0.1); key('jawOpen', round(b), expr.get('jawOpen', 0))
+
+# ---------- hands: the speaker talks with one hand (beat gestures on his phrases) ----------
+def has_ik(bone):
+    return any(c.type == 'IK' for c in rig.pose.bones[bone].constraints)
+
+
+if rig and job.get('speaking') and kind not in ('chest', 'prop') and 'lowerarm_l' in rig.pose.bones and job.get('gesture', True):
+    bone = 'lowerarm_l' if side > 0 else 'lowerarm_r'
+    if has_ik(bone):
+        bone = 'lowerarm_r' if bone == 'lowerarm_l' else 'lowerarm_l'
+    if not has_ik(bone):
+        sx = 1 if bone.endswith('_l') else -1
+        ml = rig.matrix_world.inverted()
+        hl = ml @ V((hx, hy, hz))   # head in rig space (the rig turns with yaw; the gesture turns with it)
+        tgt = bpy.data.objects.new('gesture', None); sc.collection.objects.link(tgt); tgt.parent = rig
+        pole = bpy.data.objects.new('gesture_pole', None); sc.collection.objects.link(pole); pole.parent = rig
+        pole.location = (hl.x + sx * 0.55, hl.y + 0.25, hl.z - 0.55)
+        c = rig.pose.bones[bone].constraints.new('IK'); c.target = tgt; c.chain_count = 2; c.pole_target = pole
+        c.pole_angle = math.radians(-90)
+        t0 = job.get('voice_offset', 0.0)
+        cues = [cc for cc in job.get('cues', []) if cc['value'] != 'X']
+        if cues:
+            s0 = 1 + (cues[0]['start'] + t0) * fps; e0 = 1 + (cues[-1]['end'] + t0) * fps
+            poses = [(0.22, -0.3, -0.5), (0.3, -0.34, -0.42), (0.16, -0.36, -0.38), (0.26, -0.28, -0.55)]
+            c.influence = 0.0; c.keyframe_insert('influence', frame=1)
+            c.keyframe_insert('influence', frame=max(1, round(s0 - 3)))
+            c.influence = 0.85; c.keyframe_insert('influence', frame=round(s0 + 5))
+            c.keyframe_insert('influence', frame=max(round(s0 + 6), round(e0)))
+            c.influence = 0.0; c.keyframe_insert('influence', frame=min(F + 20, round(e0 + 8)))
+            # a beat on each phrase: the hand moves to a new spot every ~0.45 s of speech
+            f = s0; k = rnd.randint(0, 3)
+            while f <= e0 + 1:
+                px, py, pz = poses[k % len(poses)]
+                tgt.location = (hl.x + sx * px, hl.y + py, hl.z + pz); tgt.keyframe_insert('location', frame=round(f))
+                f += fps * rnd.uniform(0.38, 0.55); k += 1
 
 # ---------- render ----------
 eng = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items]

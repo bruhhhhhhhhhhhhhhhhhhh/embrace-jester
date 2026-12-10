@@ -22,23 +22,9 @@
  "seconds": 16,
  "beats": [
   {
-   "t": 0,
-   "dur": 2,
-   "show": "Hard cut in on the Rater's low-poly face, too close, clipboard under his chin, party bloom behind him. He is already mid-question.",
-   "who": "rater",
-   "say": "do you know your number?"
-  },
-  {
-   "t": 2,
-   "dur": 2,
-   "show": "The jester by the fridge with a paper plate, unbothered.",
-   "who": "jester",
-   "say": "like my phone number?"
-  },
-  {
    "t": 4,
    "dur": 2.5,
-   "show": "The Rater flips the clipboard round: a face diagram with lines on it and '4.25' circled.",
+   "show": "Hard cut in on the Rater's face, whiteboard up: a face diagram with '4.25' circled. The Rater flips the clipboard round: a face diagram with lines on it and '4.25' circled.",
    "who": "rater",
    "say": "your face. four point two five."
   },
@@ -73,9 +59,15 @@
   {
    "t": 13,
    "dur": 2,
-   "show": "Slow push-in on the Rater. He studies the fridge like a patient. He breaks.",
+   "show": "The Rater wipes the board and writes 'FRIDGE: 6' under a drawing of the fridge. He breaks.",
    "who": "rater",
    "say": "six. strong frame."
+  },
+  {
+   "t": 0,
+   "dur": 1.0,
+   "show": "Chad and Maya look at each other, impressed. The kitchen nods at the fridge.",
+   "who": "chad"
   },
   {
    "t": 15,
@@ -94,18 +86,6 @@
   ],
   "set": "house party kitchen at night, fridge on the left, warm bloom",
   "lines": [
-   {
-    "who": "rater",
-    "text": "do you know your number?",
-    "expr": "smug",
-    "close": true
-   },
-   {
-    "who": "jester",
-    "text": "like my phone number?",
-    "expr": "calm",
-    "close": false
-   },
    {
     "who": "rater",
     "text": "your face. four point two five.",
