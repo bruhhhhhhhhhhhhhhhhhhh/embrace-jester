@@ -15,7 +15,7 @@ B="$BL/blender-5.3.1-linux-x64/blender"
 # MPFB2 (MakeHuman for Blender) and its CC0 asset packs, face units and visemes for lip-sync
 curl -sL -o "$A/mpfb.zip" https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip
 "$B" -b --factory-startup --command extension install-file -r user_default -e "$A/mpfb.zip" || true
-for p in asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip functional/visemes02.zip functional/faceunits01.zip asset_packs/hats01/hats01.zip asset_packs/hats02/hats02.zip asset_packs/glasses01/glasses01.zip; do
+for p in asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip functional/visemes02.zip functional/faceunits01.zip asset_packs/glasses01/glasses01_cc0.zip; do
   f="$A/$(basename "$p")"; [ -f "$f" ] || curl -sL -o "$f" "http://files.makehumancommunity.org/$p"; unzip -oq "$f" -d "$A/mhdata"
 done
 U=~/.config/blender/5.3/extensions/.user/user_default/mpfb; mkdir -p "$U"; rm -rf "$U/data"; ln -sfn "$A/mhdata" "$U/data"
