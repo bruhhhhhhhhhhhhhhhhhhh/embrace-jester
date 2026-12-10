@@ -109,12 +109,26 @@ for p in job.get('props', []):
         ro = bpy.data.objects.new('rope', cu); sc.collection.objects.link(ro); cu.materials.append(velvet); made.append(ro)
         p['center'] = V((x, y, 0.85)); p['size'] = 1.4
     elif t == 'speaker':
-        made.append(add('cube', (x, y, 1.0), (0.14, 0.12, 0.22), mat('spk', (0.03, 0.03, 0.03), 0.6)))
-        for dz, rr in ((0.08, 0.07), (-0.09, 0.1)):
-            made.append(add('cylinder', (x, y - 0.121, 1.0 + dz), (rr, rr, 0.005), mat('cone', (0.12, 0.12, 0.12), 0.4), rotation=(math.pi / 2, 0, 0)))
-        for k2 in range(2):
-            made.append(add('cube', (x + 0.32 + k2 * 0.22, y, 0.92), (0.1, 0.07, 0.15), mat('ice', (0.85, 0.9, 0.95), 0.15)))
-        p['center'] = V((x + 0.15, y, 1.0)); p['size'] = 0.9
+        # he carries them: the speaker by its handle in one hand, a bag of ice in the other (IK on the forearms)
+        sg = 1 if x >= 0 else -1
+        sx, ix, yy = 0.27 * sg, -0.27 * sg, 0.02
+        made.append(add('cube', (sx, yy, 0.6), (0.11, 0.09, 0.17), mat('spk', (0.03, 0.03, 0.03), 0.6)))
+        for dz, rr in ((0.07, 0.055), (-0.07, 0.08)):
+            made.append(add('cylinder', (sx, yy - 0.091, 0.6 + dz), (rr, rr, 0.005), mat('cone', (0.12, 0.12, 0.12), 0.4), rotation=(math.pi / 2, 0, 0)))
+        made.append(add('cube', (sx, yy, 0.8), (0.07, 0.012, 0.012), mat('handle', (0.05, 0.05, 0.05), 0.5)))
+        ice = mat('ice', (0.82, 0.9, 1.0), 0.12)
+        bi = ice.node_tree.nodes['Principled BSDF']
+        if 'Transmission Weight' in bi.inputs:
+            bi.inputs['Transmission Weight'].default_value = 0.55
+        for dxb, dyb in ((0.0, 0.0), (-0.09 * sg, 0.07)):  # two bags of ice, knotted together
+            bag = add('uv_sphere', (ix + dxb, yy + dyb, 0.63), (0.11, 0.075, 0.15), ice); bpy.ops.object.shade_smooth(); made.append(bag)
+        made.append(add('cylinder', (ix, yy, 0.79), (0.02, 0.02, 0.03), mat('knot', (0.75, 0.85, 1.0), 0.2)))
+        made.append(add('cube', (ix, yy - 0.081, 0.6), (0.06, 0.002, 0.03), mat('label', (0.1, 0.35, 0.85), 0.4)))
+        if rig and 'lowerarm_l' in rig.pose.bones:
+            for hx_, bone in ((sx, 'lowerarm_l' if sx > 0 else 'lowerarm_r'), (ix, 'lowerarm_l' if ix > 0 else 'lowerarm_r')):
+                tgt = bpy.data.objects.new('carry_' + bone, None); sc.collection.objects.link(tgt); tgt.location = (hx_, yy, 0.88)
+                c = rig.pose.bones[bone].constraints.new('IK'); c.target = tgt; c.chain_count = 2
+        p['center'] = V((0, yy, 0.75)); p['size'] = 1.0
     elif t == 'plant':
         made.append(add('cylinder', (x, y, 0.2), (0.16, 0.16, 0.2), mat('pot', (0.55, 0.3, 0.2), 0.7)))
         leaf = mat('leaf', (0.08, 0.3, 0.08), 0.6)
@@ -182,9 +196,15 @@ close = job.get('close', False)
 hat = 'HatCap' in bpy.data.objects
 path = []  # (location, aim) at the first and last frame
 if kind == 'chest':
-    aim = head + V((job.get('print_aim', [0.0, -0.33])[0], 0, job.get('print_aim', [0.0, -0.33])[1]))
-    for d in (0.6, 0.54):
+    pa = job.get('print_aim', [0.0, -0.33])
+    aim = head + V((pa[0], 0, pa[1]))
+    pr_ = bpy.data.objects.get('Print')
+    if pr_:  # aim (and focus) on the print itself, not the middle of the body behind it
+        c_ = pr_.matrix_world.translation
+        aim = V((c_.x + pa[0], c_.y, c_.z + pa[1] + 0.30))
+    for d in (0.8, 0.72):
         path.append((aim + V((0.08 * side * d, -d, 0.02)), aim))
+    cd.dof.aperture_fstop = 4.0  # the print is the point of this shot: keep all of it sharp
 elif kind == 'ots' and others:
     o = others[0]
     # over the listener's shoulder: the camera sits on the speaker's eyeline, a little to the far side of the

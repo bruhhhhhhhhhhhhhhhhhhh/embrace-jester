@@ -137,9 +137,9 @@ def make_print(design, tee_dark, out):
     W, H = 1200, 1000  # covers the chest; the plane is 0.34 x 0.28 m
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     ink = (236, 230, 214, 255) if tee_dark else (22, 20, 20, 255)
-    cx, y = int(W * 0.70), 230  # wearer's left chest = viewer's right
-    serif = font('DejaVuSerif.ttf', 64)
-    bold = font('LiberationSerif-Bold.ttf', 70)
+    cx, y = W // 2, 230  # centred: a wide line on the left chest got cut off in the chest insert
+    serif = font('DejaVuSerif.ttf', 54)
+    bold = font('LiberationSerif-Bold.ttf', 60)
     for i, q in enumerate(quotes[:2]):
         f = bold if q.isupper() else serif
         w = d.textlength(q, font=f); d.text((cx - w / 2, y), q, fill=ink, font=f); y += 100
@@ -437,7 +437,7 @@ def main():
         elif kind == 'ots':
             job['kind'] = 'single'
         if kind == 'chest':
-            job['print_aim'] = [0.068, -0.225] if quotes else [0.0, -0.27]
+            job['print_aim'] = [0.0, -0.225] if quotes else [0.0, -0.27]
         # the set's props stand behind the speaker so they read in every angle; the cutaway frames one
         placed = []
         for p in props:
