@@ -1,0 +1,38 @@
+<!DOCTYPE html><html><head><link rel="stylesheet" href="lib.css"><style>
+#hook{left:0;right:0;top:300px;text-align:center}
+#hook h1{font-size:190px;line-height:1;margin:0}
+#hook p{font:700 44px Archivo;color:#a39d93;margin:24px 0 0}
+#sheet{left:90px;right:90px;top:560px;border:6px solid #efe9df;padding:44px 48px}
+.row{display:grid;grid-template-columns:1fr 360px 110px;align-items:center;gap:24px;margin:0 0 34px;font:800 40px Archivo;letter-spacing:3px}
+.bar{height:44px;border:5px solid #efe9df;position:relative}
+.fill{position:absolute;left:0;top:0;bottom:0;background:#efe9df;width:0}
+.val{text-align:right;font-variant-numeric:tabular-nums}
+#aura .fill{background:#c8102e}
+#aura .bar{overflow:visible}
+#stamp{left:0;right:0;top:1180px;text-align:center}
+#stamp span{display:inline-block;border:10px solid #c8102e;color:#c8102e;font:900 96px Archivo;letter-spacing:12px;padding:10px 36px;transform:rotate(-6deg)}
+#reveal{left:0;right:0;top:200px;text-align:center}
+#reveal img{width:760px;filter:drop-shadow(0 30px 60px #000)}
+#reveal h2{font-size:120px;margin:10px 0 0}
+#reveal p{font:800 40px Archivo;letter-spacing:8px;color:#a39d93;margin:16px 0 0}
+</style></head><body><div class="grain"></div>
+<div id="hook" class="abs"><h1 class="bf">Stat check.</h1><p>be honest with yourself</p></div>
+<div id="sheet" class="abs"></div>
+<div id="stamp" class="abs"><span>PASSED</span></div>
+<div id="reveal" class="abs"><div data-tee="stat-check" style="width:760px;height:836px;margin:0 auto"></div><h2 class="bf">Stat Check</h2><p>DROP 01 · THE COURT</p></div>
+<div class="handle">EMBRACE JESTER</div>
+<script src="lib.js"></script><script>
+const ROWS=[["CANTHAL TILT",.72,"7.2"],["JAWLINE",.68,"6.8"],["FRAME",.61,"6.1"],["HUNTER EYES",.75,"7.5"],["AURA",1.45,"∞"]];
+$('#sheet').innerHTML=ROWS.map(([k],i)=>`<div class="row" ${i==4?'id="aura"':''}><span>${k}</span><div class="bar"><div class="fill"></div></div><span class="val"></span></div>`).join('');
+window.DURATION=10;
+window.render=(t)=>{
+  const h=$('#hook'); h.style.opacity=t<5.6?1:1-ease(prog(t,5.6,.4));
+  const s=$('#sheet'); const sIn=ease(prog(t,1.2,.4)), sOut=ease(prog(t,6.6,.4)); s.style.opacity=sIn*(1-sOut); s.style.transform=`translateY(${(1-sIn)*60-sOut*80}px)`;
+  document.querySelectorAll('.row').forEach((r,i)=>{const [k,v,lab]=ROWS[i];const p=ease(prog(t,1.6+i*.75,.6));
+    r.querySelector('.fill').style.width=(p*v*100)+'%';r.querySelector('.val').textContent=p>.98?lab:(i==4?'':(p*parseFloat(lab)).toFixed(1));
+    r.style.opacity=.25+.75*clamp(p*3);});
+  const aura=document.querySelector('#aura .fill'); if(t>5){aura.style.boxShadow=`0 0 ${20+20*Math.sin(t*12)}px #c8102e`}
+  const st=$('#stamp span'); const sp=prog(t,5.4,.25); st.parentElement.style.opacity=sp>0?(1-ease(prog(t,6.6,.3))):0; st.style.transform=`rotate(-6deg) scale(${1.8-.8*ease(sp)})`;if(t>5.3&&t<7)document.querySelector('.handle').style.opacity=0;
+  const rv=$('#reveal'); const rp=ease(prog(t,7,.6)); rv.style.opacity=rp;document.querySelector('.handle').style.opacity=t>5.3?0:1; rv.style.transform=`scale(${.92+.08*rp})`;
+};
+</script></body></html>

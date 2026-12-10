@@ -1,0 +1,35 @@
+<!DOCTYPE html><html><head><link rel="stylesheet" href="lib.css"><style>
+.w{left:0;right:0;text-align:center;font-size:150px;line-height:1}
+.w s{text-decoration:none;position:relative}
+.w s:after{content:"";position:absolute;left:-10px;right:-10px;top:55%;height:16px;background:#c8102e;transform:scaleX(var(--k,0));transform-origin:left}
+#w1{top:330px}#w2{top:540px}#w3{top:800px;font-size:178px}
+#sub{left:0;right:0;top:1040px;text-align:center;font:900 64px Archivo;letter-spacing:10px}
+#card{left:240px;top:250px;width:600px;height:900px;perspective:2000px}
+#inner{position:absolute;inset:0;transform-style:preserve-3d}
+.face{position:absolute;inset:0;backface-visibility:hidden;border:10px solid #efe9df;border-radius:34px;background:#0b0b0b;overflow:hidden;display:grid;place-items:center}
+.back{background:repeating-linear-gradient(45deg,#c8102e 0 24px,#0b0b0b 24px 48px)}
+.back>div{width:240px;height:240px;color:#efe9df;background:#0b0b0b;border-radius:50%;padding:40px}
+.front{transform:rotateY(180deg)}
+.front img{width:115%}
+#tag{left:0;right:0;top:1200px;text-align:center;font-size:110px}
+</style></head><body><div class="grain"></div>
+<div id="w1" class="abs w bf"><s>Looksmaxxing</s></div>
+<div id="w2" class="abs w bf"><s>Mogging</s></div>
+<div id="w3" class="abs w bf">Jestermaxxing</div>
+<div id="sub" class="abs">IS THE NEW META</div>
+<div id="card" class="abs"><div id="inner"><div class="face back"><div data-mark></div></div><div class="face front"><img src="../assets/court-card.png"></div></div></div>
+<div id="tag" class="abs bf">Embrace the jester.</div>
+<div class="handle">EMBRACE JESTER</div>
+<script src="lib.js"></script><script>
+window.DURATION=9;
+window.render=(t)=>{
+  const out=1-ease(prog(t,4.4,.4));
+  [['#w1',-1],['#w2',1],['#w3',2.1]].forEach(([s,a])=>{const e=$(s);e.style.opacity=ease(prog(t,a,.3))*out;e.style.transform=`scale(${1.15-.15*ease(prog(t,a,.3))})`});
+  document.querySelectorAll('.w s').forEach((e,i)=>e.style.setProperty('--k',ease(prog(t,.55+i,.3))));
+  $('#w3').style.color=t>2.6?'#efe9df':'#efe9df';
+  const sub=$('#sub');sub.style.opacity=ease(prog(t,2.8,.3))*out;sub.style.letterSpacing=(10+20*(1-ease(prog(t,2.8,.6))))+'px';
+  const c=$('#card');const ci=ease(prog(t,4.7,.5));c.style.opacity=ci;c.style.transform=`translateY(${(1-ci)*200}px)`;
+  $('#inner').style.transform=`rotateY(${180*easeIO(prog(t,5.6,.9))}deg)`;
+  const tg=$('#tag');tg.style.opacity=ease(prog(t,6.8,.5));
+};
+</script></body></html>

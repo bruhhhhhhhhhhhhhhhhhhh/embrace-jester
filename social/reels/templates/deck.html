@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><link rel="stylesheet" href="lib.css"><style>
+#hook{left:0;right:0;top:250px;text-align:center}
+#hook h1{font-size:150px;margin:0;line-height:1}
+#hook p{font:800 40px Archivo;letter-spacing:10px;color:#a39d93;margin:20px 0 0}
+.card{position:absolute;width:280px;height:380px;border:7px solid #efe9df;border-radius:22px;background:#151413;overflow:hidden;display:grid;place-items:center}
+.card>div{width:100%;height:88%;margin-top:30px}
+.card .ix{position:absolute;top:8px;left:14px;font:400 44px UnifrakturMaguntia;line-height:1}
+#end{left:0;right:0;top:1330px;text-align:center;font:800 40px Archivo;letter-spacing:4px}
+</style></head><body><div class="grain"></div>
+<div id="hook" class="abs"><h1 class="bf">Drop 01</h1><p>THE COURT · 6 CARDS</p></div>
+<div id="deck"></div>
+<div id="end" class="abs">PRINTED TO ORDER · LINK IN BIO</div>
+<script src="lib.js"></script><script>
+const C=[["K","jestermaxxing"],["Q","mog-responsibly"],["J","court-card"],["10","stat-check"],["9","psl-theory"],["A","the-fool"]];
+$('#deck').innerHTML=C.map(([r,f])=>`<div class="card"><span class="ix">${r}</span><div>${tee(f)}</div></div>`).join('');
+const slot=i=>({x:90+(i%3)*315,y:470+Math.floor(i/3)*420});
+window.DURATION=9;
+window.render=(t)=>{
+  $('#hook').style.opacity=1;
+  document.querySelectorAll('.card').forEach((c,i)=>{const p=ease(prog(t,.9+i*.55,.55));const s=slot(i);
+    const x=540-140+(s.x-(540-140))*p, y=2000+(s.y-2000)*p;
+    c.style.left=x+'px';c.style.top=y+'px';c.style.transform=`rotate(${(1-p)*(i%2?14:-14)}deg)`;
+    // the hero card (J) lifts at the end
+    if(i==2){const z=ease(prog(t,5.4,.6));c.style.transform+=` scale(${1+.08*z})`;c.style.zIndex=5;c.style.boxShadow=`0 0 ${60*z}px #c8102e`;}
+  });
+  $('#end').style.opacity=ease(prog(t,6.2,.5));
+};
+</script></body></html>
