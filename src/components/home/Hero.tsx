@@ -16,10 +16,21 @@ const HEADLINE: Record<CardFace, string> = {
   back: "We're so back.",
 };
 
+/**
+ * True only for hardware WebGL. Software rendering (SwiftShader, llvmpipe) stalls a phone's main
+ * thread for seconds, so those devices keep the still card, which flips and tilts the same way.
+ * `?foil=force` turns the foil on anyway, for screen recordings on machines without a GPU.
+ */
 const webglWorks = () => {
   try {
+    if (new URLSearchParams(window.location.search).get("foil") === "force") return true;
     const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl"));
+    const gl = canvas.getContext("webgl", { failIfMajorPerformanceCaveat: true });
+    if (!gl) return false;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return !/swiftshader|llvmpipe|software/i.test(renderer);
   } catch {
     return false;
   }
@@ -51,7 +62,7 @@ const PeekHand = () => {
           >
             <span className="relative m-1.5 mb-0 block aspect-square overflow-hidden rounded-[7px] bg-[#0a0909]">
               <img src={printifyImage(front, 200)} alt="" width={200} height={200} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-              <CardIndex rank={CARD_RANKS[index]} className="left-1.5 top-1 origin-top-left scale-75" />
+              <CardIndex rank={CARD_RANKS[index]} className="left-1 top-1 origin-top-left scale-75 rounded-lg bg-ej-black/75 px-1.5 pb-1.5 pt-1" />
             </span>
             <span className="block truncate px-2 py-1.5 text-[11px] font-bold text-ej-bone">{product.name}</span>
           </Link>
@@ -188,7 +199,7 @@ const Hero = () => {
     <section
       ref={stageRef}
       aria-labelledby="hero-title"
-      className="relative isolate -mt-[61px] overflow-hidden pt-[61px] lg:-mt-[69px] lg:pt-[69px] bg-[radial-gradient(120%_70%_at_50%_30%,#1f1b18_0%,#110f0e_55%,#0a0909_100%)] lg:bg-[radial-gradient(70%_80%_at_70%_45%,#221d19_0%,#110f0e_55%,#0a0909_100%)]"
+      className="relative isolate -mt-[61px] min-h-[100svh] overflow-hidden pt-[61px] lg:-mt-[69px] lg:min-h-0 lg:pt-[69px] bg-[radial-gradient(120%_70%_at_50%_30%,#1f1b18_0%,#110f0e_55%,#0a0909_100%)] lg:bg-[radial-gradient(70%_80%_at_70%_45%,#221d19_0%,#110f0e_55%,#0a0909_100%)]"
     >
       <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 h-full w-full" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_60%_at_50%_40%,transparent_50%,rgba(0,0,0,.55)_100%)]" />
@@ -226,7 +237,7 @@ const Hero = () => {
                   decoding="async"
                   className="h-full w-full object-cover"
                 />
-                <span className="ej-foil" style={{ ["--foil" as string]: 0.22 }} />
+                <span className="ej-foil ej-foil-card" style={{ ["--foil" as string]: 0.85 }} />
               </span>
             </span>
           </button>

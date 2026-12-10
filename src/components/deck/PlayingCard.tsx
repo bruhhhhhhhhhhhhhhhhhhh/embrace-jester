@@ -38,7 +38,7 @@ export const CardIndex = ({ rank, className, tone = "bone" }: { rank: string; cl
   <span
     aria-hidden="true"
     className={cn(
-      "pointer-events-none absolute flex flex-col items-center font-display text-[26px] leading-[0.85]",
+      "ej-index pointer-events-none absolute flex flex-col items-center font-display text-[26px] leading-[0.85]",
       tone === "bone" ? "text-ej-bone" : "text-ej-black",
       className
     )}
@@ -71,7 +71,8 @@ const PlayingCard = ({ product, rank, priority = false, className, style, sizes,
   const colour = useMemo(() => defaultColour(product), [product]);
   const sizeOptions = useMemo(() => sizesFor(product, colour), [product, colour]);
   const colourCount = product.colors?.length ?? 0;
-  const facts = [colourCount > 1 ? `${colourCount} colours` : product.colors?.[0]?.name, sizeSpan(product.sizes)].filter(Boolean);
+  // Sizes first: on a narrow card the truncation eats the colour count, never the size range.
+  const facts = [sizeSpan(product.sizes), colourCount > 1 ? `${colourCount} colours` : product.colors?.[0]?.name].filter(Boolean);
   const imgSizes = sizes ?? "(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 70vw";
 
   // The hidden face must not take focus or be read out.
@@ -145,7 +146,7 @@ const PlayingCard = ({ product, rank, priority = false, className, style, sizes,
               loading={priority ? "eager" : "lazy"}
               decoding="async"
               onError={onImageError}
-              className="absolute inset-0 h-full w-full scale-[1.04] object-cover transition-transform duration-700 ease-out group-hover:scale-[1.08]"
+              className="absolute inset-0 h-full w-full scale-[1.04] object-cover object-[50%_30%] transition-transform duration-700 ease-out group-hover:scale-[1.08]"
             />
             {alt ? (
               <img
@@ -156,7 +157,7 @@ const PlayingCard = ({ product, rank, priority = false, className, style, sizes,
                 loading="lazy"
                 decoding="async"
                 onError={onImageError}
-                className="absolute inset-0 hidden h-full w-full object-cover opacity-0 transition-opacity duration-500 [@media(hover:hover)]:block group-hover:opacity-100"
+                className="absolute inset-0 hidden h-full w-full object-cover object-[50%_30%] opacity-0 transition-opacity duration-500 [@media(hover:hover)]:block group-hover:opacity-100"
               />
             ) : null}
             <CardIndex rank={rank} className="left-1.5 top-1.5 rounded-lg bg-ej-black/75 px-1.5 pb-1.5 pt-1 backdrop-blur-sm" />
@@ -166,8 +167,8 @@ const PlayingCard = ({ product, rank, priority = false, className, style, sizes,
               </span>
             ) : null}
           </div>
-          <div className="flex flex-1 flex-col px-3.5 pb-3 pt-3">
-            <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-ej-bone">
+          <div className={cn("flex flex-1 flex-col", compact ? "px-3 pb-2.5 pt-2.5" : "px-3.5 pb-3 pt-3")}>
+            <h3 className={cn("font-bold leading-snug text-ej-bone", compact ? "line-clamp-1 text-[14px]" : "line-clamp-2 text-[15px]")}>
               <Link
                 to={`/product/${product.id}`}
                 className="after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ej-bone"
@@ -179,7 +180,7 @@ const PlayingCard = ({ product, rank, priority = false, className, style, sizes,
               {min !== max ? <span className="font-medium text-ej-mute">From </span> : null}
               {formatMoney(min)}
             </p>
-            {facts.length ? <p className="mt-0.5 truncate text-[13px] text-ej-mute">{facts.join(" · ")}</p> : null}
+            {facts.length ? <p className={cn("mt-0.5 truncate text-[13px] text-ej-mute", !soldOut && "pr-10")}>{facts.join(" · ")}</p> : null}
           </div>
           {!soldOut ? (
             <button

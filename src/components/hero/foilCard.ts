@@ -64,6 +64,23 @@ const canvas2d = () => {
   return [c, c.getContext("2d", { willReadFrequently: true })!] as const;
 };
 
+/** The 100x150 art, scaled to sit inside the frame line with room above the hats. */
+const ART_SCALE = 9.2;
+const artSpace = (x: CanvasRenderingContext2D) => {
+  x.translate(CW / 2 - 50 * ART_SCALE, CH / 2 - 75 * ART_SCALE);
+  x.scale(ART_SCALE, ART_SCALE);
+};
+
+/** A thin printed border, inset like a real playing card's. */
+const drawFrame = (x: CanvasRenderingContext2D, colour: string) => {
+  x.save();
+  x.strokeStyle = colour;
+  x.lineWidth = 7;
+  rr(x, 36, 36, CW - 72, CH - 72, 42);
+  x.stroke();
+  x.restore();
+};
+
 const drawIndex = (x: CanvasRenderingContext2D, fill: string) => {
   const draw = () => {
     x.fillStyle = fill;
@@ -106,11 +123,10 @@ const drawFront = () => {
     x.stroke();
   }
   x.globalAlpha = 1;
+  drawFrame(x, "#0d0c0b");
   x.save();
-  x.translate(0, -50);
-  x.scale(10, 10);
+  artSpace(x);
   x.fillStyle = "#0d0c0b";
-  x.fill(new Path2D(PARTS.frame), "evenodd");
   x.fill(new Path2D(PARTS.faces), "evenodd");
   x.fillStyle = "#c8102e";
   x.fill(new Path2D(PARTS.hats), "evenodd");
@@ -125,11 +141,10 @@ const drawFrontFoil = () => {
   const [c, x] = canvas2d();
   x.fillStyle = "#000";
   x.fillRect(0, 0, CW, CH);
+  drawFrame(x, "#fff");
   x.save();
-  x.translate(0, -50);
-  x.scale(10, 10);
+  artSpace(x);
   x.fillStyle = "#fff";
-  x.fill(new Path2D(PARTS.frame), "evenodd");
   x.fill(new Path2D(PARTS.hats), "evenodd");
   x.restore();
   x.fillStyle = "#fff";

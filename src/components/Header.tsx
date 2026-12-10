@@ -51,7 +51,6 @@ const Header = ({ overlay = false }: HeaderProps) => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const bagLabel = count === 1 ? "Bag, 1 item" : `Bag, ${count} items`;
   const clear = overlay && !scrolled && !menuOpen;
 
   return (
@@ -100,10 +99,10 @@ const Header = ({ overlay = false }: HeaderProps) => {
           </Link>
           <Link
             to="/bag"
-            aria-label={bagLabel}
             className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[15px] font-semibold text-ej-bone transition-colors hover:bg-white/[0.07]"
           >
             Bag
+            <span className="sr-only">, {count === 1 ? "1 item" : `${count} items`}</span>
             <span
               aria-hidden="true"
               className={cn(

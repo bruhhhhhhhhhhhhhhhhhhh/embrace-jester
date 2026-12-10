@@ -473,6 +473,7 @@ const renderPageMarkup = (page: PageDefinition) => {
 const renderHomeFallback = () => `
   <div style="min-height:100vh;background:#0d0c0b;color:#efe9df;font-family:'EJ Grotesk',system-ui,sans-serif;">
     <main style="max-width:1040px;margin:0 auto;padding:96px 22px 64px;">
+      <img src="/brand/card-front-560.webp" srcset="/brand/card-front-360.webp 360w, /brand/card-front-560.webp 560w, /brand/card-front-800.webp 800w" sizes="(min-width: 1024px) 430px, 240px" width="560" height="784" alt="" fetchpriority="high" style="display:block;height:min(38svh,330px);width:auto;margin:0 auto 32px;border-radius:14px;" />
       <p style="margin:0;font-size:14px;color:#b9b2a6;">Embrace Jester</p>
       <h1 style="margin:10px 0 0;font-family:'EJ Didone',Georgia,serif;font-style:italic;font-weight:800;font-size:48px;line-height:1;letter-spacing:-0.01em;">It’s over. We’re so back.</h1>
       <p style="margin:16px 0 0;max-width:32ch;font-size:16px;line-height:1.42;color:#b9b2a6;">${escapeHtml(homepageFallback.description)}</p>

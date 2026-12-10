@@ -10,8 +10,8 @@ type FlipHeadlineProps = {
 /** Kerning fixes the browser loses once letters are split into spans. */
 const nudge = (prev: string | undefined, char: string) => {
   if (prev === "W") return "-0.11em";
-  if (char === "'" || char === "’") return "0.02em";
-  if (prev === "'" || prev === "’") return "0.01em";
+  if (char === "'" || char === "’") return "-0.05em";
+  if (prev === "'" || prev === "’") return "-0.03em";
   return undefined;
 };
 

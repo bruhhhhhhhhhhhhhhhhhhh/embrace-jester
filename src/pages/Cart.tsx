@@ -97,13 +97,13 @@ const Cart = () => {
         ) : (
           <>
             {/* The hand, fanned. */}
-            <div aria-hidden="true" className="relative mx-auto mt-6 h-[190px] max-w-md lg:-mt-[150px] lg:mr-0 lg:h-[220px] lg:w-[420px]">
+            <div aria-hidden="true" className="relative mx-auto mt-2 h-[168px] max-w-md lg:-mt-[150px] lg:mr-0 lg:h-[220px] lg:w-[420px]">
               {items.slice(0, 7).map((item, index) => (
                 <span
                   key={item.variantKey}
                   className="ej-fan-card ej-stock-ink absolute bottom-0 left-1/2 block w-[112px] overflow-hidden rounded-[10px] border border-white/15 shadow-card lg:w-[140px]"
                   style={{
-                    ["--x" as string]: `${(index - mid) * Math.min(74, 280 / Math.max(1, items.length))}px`,
+                    ["--x" as string]: `${(index - mid) * Math.min(92, 300 / Math.max(1, items.length))}px`,
                     ["--r" as string]: `${(index - mid) * 8}deg`,
                     ["--d" as string]: `${index * 70}ms`,
                   }}
@@ -111,7 +111,9 @@ const Cart = () => {
                   <span className="relative m-1.5 mb-0 block aspect-square overflow-hidden rounded-[7px] bg-[#0a0909]">
                     <img src={printifyImage(item.image, 200)} alt="" className="h-full w-full object-cover" />
                   </span>
-                  <span className="block truncate px-2 pb-2 pt-1.5 text-[11px] font-bold text-ej-bone">{item.name}</span>
+                  <span className="num block truncate px-2 pb-2 pt-1.5 text-[11px] font-bold text-ej-bone">
+                    {[item.size, formatMoney(item.price)].filter(Boolean).join(" · ")}
+                  </span>
                 </span>
               ))}
             </div>

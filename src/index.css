@@ -259,6 +259,16 @@
     );
     transition: opacity 0.3s;
   }
+  /* On the hero card the foil only lives where the print is foil: the hats, the index and the border. */
+  .ej-foil-card {
+    -webkit-mask-image: url("/brand/card-front-foil.webp");
+    mask-image: url("/brand/card-front-foil.webp");
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+  }
+  @media (hover: none) and (prefers-reduced-motion: no-preference) {
+    .ej-foil-card { animation: ej-foil-drift 5.5s ease-in-out infinite alternate; }
+  }
 
   .ej-btn {
     display: inline-flex;
@@ -378,6 +388,14 @@
     font-variation-settings: "opsz" 96;
     text-transform: none;
     letter-spacing: -0.01em;
+  }
+
+  /* Card indices stand upright like a real deck's, cut at a small optical size so the hairlines survive. */
+  .ej-index {
+    font-style: normal;
+    font-weight: 900;
+    font-variation-settings: "opsz" 10;
+    letter-spacing: -0.03em;
   }
 
   .font-wide {
@@ -503,4 +521,15 @@
 }
 @keyframes ej-fan-in {
   from { transform: translateX(-50%) translateY(60px) rotate(0deg); opacity: 0; }
+}
+
+/* Lets the still card's foil drift on phones without a pointer. */
+@property --mx {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.5;
+}
+@keyframes ej-foil-drift {
+  from { --mx: 0.1; }
+  to { --mx: 0.95; }
 }
