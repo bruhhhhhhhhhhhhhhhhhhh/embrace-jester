@@ -60,12 +60,12 @@ if job.get('board'):
     m = bpy.data.materials.new('board'); m.use_nodes = True
     bs = m.node_tree.nodes['Principled BSDF']; tx = m.node_tree.nodes.new('ShaderNodeTexImage'); tx.image = img
     m.node_tree.links.new(tx.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = 0.35
-    bpy.ops.mesh.primitive_plane_add(size=1, location=(hx + bd.get('x', 0.05) * side, sc['face_front_y'] - 0.2, hz + bd.get('z', -0.33)))
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(hx + bd.get('x', 0.05) * side, sc['face_front_y'] - 0.2, hz + bd.get('z', -0.27)))
     pl = bpy.context.object; pl.scale = (bd.get('w', 0.34), bd.get('h', 0.25), 1)
     pl.rotation_euler = (math.radians(78), 0, math.radians(14 * side)); pl.data.materials.append(m)
     sol = pl.modifiers.new('thick', 'SOLIDIFY'); sol.thickness = 0.008
     for f in range(1, job['frames'] + 1, 16):  # held by hand: a little drift
-        pl.location.z = hz + bd.get('z', -0.33) + rnd.uniform(-0.006, 0.006); pl.keyframe_insert('location', frame=f)
+        pl.location.z = hz + bd.get('z', -0.27) + rnd.uniform(-0.006, 0.006); pl.keyframe_insert('location', frame=f)
 
 # the character turns a little toward whoever he talks to (shot-reverse-shot eyelines)
 yaw = math.radians(job.get('yaw', 0))

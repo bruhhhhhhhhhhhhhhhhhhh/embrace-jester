@@ -59,7 +59,7 @@ def tint(obj, rgb, hair=False):
             t = nt.nodes.new('ShaderNodeTexImage'); t.image = diff
             bw = nt.nodes.new('ShaderNodeRGBToBW'); nt.links.new(t.outputs['Color'], bw.inputs['Color'])
             # keep only soft shading from the texture (folds), flatten logos: value -> 0.75..1.05 range
-            mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.35 if hair else 0.8; mr.inputs['To Max'].default_value = 1.3 if hair else 1.05
+            mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.35 if hair else 0.9; mr.inputs['To Max'].default_value = 1.3 if hair else 1.03  # flatten the stock shirt logos
             nt.links.new(bw.outputs['Val'], mr.inputs['Value'])
             mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1
             mix.inputs['A'].default_value = col; nt.links.new(mr.outputs['Result'], mix.inputs['B'])
@@ -131,6 +131,8 @@ for o in children:
         if spec.get('hair_tint'):
             tint(o, spec['hair_tint'], hair=True)
         o.visible_shadow = False  # the hair shell's shadow cut a hard dark band across the face
+    if 'teeth' in low:
+        tint(o, (0.92, 0.9, 0.84))  # the stock teeth texture reads as braces at this size
     if 'glasses' in low or 'eyebrow' in low or 'eyelash' in low:
         o.visible_shadow = False
 
