@@ -9,7 +9,13 @@ $SUDO apt-get update -q >/dev/null; $SUDO apt-get install -y -q ffmpeg fonts-lib
 pip install -q kokoro-onnx soundfile pillow numpy
 
 # Blender 5.3.1 (EEVEE renders on the CPU through Mesa)
-[ -x "$BL/blender-5.3.1-linux-x64/blender" ] || curl -sL https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz | tar -xJ -C "$BL"
+if [ ! -x "$BL/blender-5.3.1-linux-x64/blender" ]; then
+  for i in 1 2 3 4; do
+    curl -fsSL --retry 3 -o "$BL/b.tar.xz" https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz && tar -xJf "$BL/b.tar.xz" -C "$BL" && break
+    echo "blender download failed, retry $i"; sleep $((i * 10))
+  done
+  rm -f "$BL/b.tar.xz"
+fi
 B="$BL/blender-5.3.1-linux-x64/blender"
 
 # MPFB2 (MakeHuman for Blender) and its CC0 asset packs, face units and visemes for lip-sync
