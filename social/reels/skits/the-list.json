@@ -1,0 +1,10 @@
+{ "set": "club", "hook": "the bouncer doesn't check the list", "lines": [
+  { "who": "bouncer", "text": "Name.", "expr": "neutral" },
+  { "who": "kevin", "text": "Kevin Miller! I'm on the list, I have two forms of ID!", "expr": "neutral" },
+  { "who": "bouncer", "text": "Not tonight.", "expr": "angry", "close": true },
+  { "who": "bouncer", "text": "Name.", "expr": "neutral" },
+  { "who": "jester", "text": "Mm.", "expr": "calm", "close": true },
+  { "who": "bouncer", "text": "Right this way, sir.", "expr": "neutral" },
+  { "who": "kevin", "text": "He said MM!", "expr": "shock", "close": true },
+  { "who": "bouncer", "text": "And you said a lot.", "expr": "angry" }
+]}

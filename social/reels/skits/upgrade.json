@@ -1,0 +1,10 @@
+{ "set": "street", "hook": "she has hypergamy.exe installed", "lines": [
+  { "who": "stacy", "text": "Kevin. I think we need space.", "expr": "neutral" },
+  { "who": "kevin", "text": "Space?! For WHAT?!", "expr": "shock", "close": true },
+  { "who": "jester", "text": "Mm.", "expr": "calm", "close": true },
+  { "who": "kevin", "text": "He didn't even SAY anything!", "expr": "angry" },
+  { "who": "stacy", "text": "He didn't have to.", "expr": "flirty", "close": true },
+  { "who": "kevin", "text": "What does he even HAVE?!", "expr": "shock" },
+  { "who": "stacy", "text": "...Aura.", "expr": "flirty" },
+  { "who": "jester", "text": "Mm. And the hoodie.", "expr": "smug", "close": true }
+]}

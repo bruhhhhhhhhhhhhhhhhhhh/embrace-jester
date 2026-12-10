@@ -1,0 +1,4 @@
+voices/*.onnx
+voices/*.onnx.json
+out/*.raw.mp4
+out/*.audio.f32
