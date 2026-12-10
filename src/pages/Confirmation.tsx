@@ -116,7 +116,7 @@ const Confirmation = () => {
       <div className="min-h-screen bg-background">
         <NotificationBar />
         <Header />
-        <main className="container mx-auto px-4 py-12">
+        <main id="main" className="container mx-auto px-4 py-12">
           <div className="rounded-2xl border bg-card p-10 text-center">
             <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
               No order found
@@ -166,7 +166,7 @@ const Confirmation = () => {
     <div className="min-h-screen bg-background">
       <NotificationBar />
       <Header />
-      <main className="container mx-auto px-4 py-12">
+      <main id="main" className="container mx-auto px-4 py-12">
         <div className="relative overflow-hidden rounded-2xl border bg-card p-6 md:p-8">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(34,197,94,0.18),_transparent_70%)]" />
           <div className="relative">

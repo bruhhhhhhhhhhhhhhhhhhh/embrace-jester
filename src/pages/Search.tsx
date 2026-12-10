@@ -141,7 +141,7 @@ const Search = () => {
     <div className="min-h-screen bg-background">
       <NotificationBar />
       <Header />
-      <main className="container mx-auto px-4 py-12">
+      <main id="main" className="container mx-auto px-4 py-12">
         <section className="border-b border-border/70 pb-6">
           <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
             Search Thread

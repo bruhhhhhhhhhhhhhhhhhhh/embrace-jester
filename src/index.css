@@ -1,15 +1,25 @@
-@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --font-body: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    --font-heading: "Cinzel", "Playfair Display", "Times New Roman", serif;
-    --font-mono: "Courier New", Courier, monospace;
-    --tracking-label: 0.24em;
+    --font-body: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-heading: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-display: "UnifrakturMaguntia", "Pirata One", "Times New Roman", serif;
+    --font-mono: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --tracking-label: 0.16em;
+
+    /* Brand: black / bone / red. Red text on black only at 24px+; small red text uses --red-text. */
+    --ej-black: #0b0b0b;
+    --ej-card: #141312;
+    --ej-bone: #efe9df;
+    --ej-mute: #a39d93;
+    --ej-line: #2a2826;
+    --ej-field: #75706a;
+    --ej-red: #c8102e;
+    --ej-red-hover: #e01535;
+    --ej-red-text: #ff5a66;
 
     --space-1: 0.25rem;
     --space-2: 0.5rem;
@@ -23,36 +33,36 @@
     --shadow-elev-1: 4px 4px 0 0 hsl(var(--border));
     --shadow-elev-2: 8px 8px 0 0 hsl(var(--border));
 
-    --background: 0 0% 3%;
-    --foreground: 0 0% 98%;
+    --background: 0 0% 4%;
+    --foreground: 37 33% 91%;
 
-    --card: 0 0% 5%;
-    --card-foreground: 0 0% 98%;
+    --card: 30 4% 7%;
+    --card-foreground: 37 33% 91%;
     --surface-1: 0 0% 6%;
     --surface-2: 0 0% 8%;
     --surface-3: 0 0% 11%;
 
-    --popover: 0 0% 5%;
-    --popover-foreground: 0 0% 98%;
+    --popover: 30 4% 7%;
+    --popover-foreground: 37 33% 91%;
 
-    --primary: 0 0% 100%;
-    --primary-foreground: 0 0% 3%;
+    --primary: 37 33% 91%;
+    --primary-foreground: 0 0% 4%;
 
     --secondary: 0 0% 7%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary-foreground: 37 33% 91%;
 
     --muted: 0 0% 9%;
-    --muted-foreground: 0 0% 62%;
+    --muted-foreground: 37 8% 61%;
 
     --accent: 0 0% 14%;
-    --accent-foreground: 0 0% 98%;
+    --accent-foreground: 37 33% 91%;
 
-    --destructive: 0 75% 44%;
+    --destructive: 350 85% 42%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 0 0% 22%;
+    --border: 30 4% 16%;
     --input: 0 0% 9%;
-    --ring: 0 0% 100%;
+    --ring: 37 33% 91%;
 
     --radius: 0px;
     --radius-sm: 0px;
@@ -75,36 +85,36 @@
   }
 
   .dark {
-    --background: 0 0% 3%;
-    --foreground: 0 0% 98%;
+    --background: 0 0% 4%;
+    --foreground: 37 33% 91%;
 
-    --card: 0 0% 5%;
-    --card-foreground: 0 0% 98%;
+    --card: 30 4% 7%;
+    --card-foreground: 37 33% 91%;
     --surface-1: 0 0% 6%;
     --surface-2: 0 0% 8%;
     --surface-3: 0 0% 11%;
 
-    --popover: 0 0% 5%;
-    --popover-foreground: 0 0% 98%;
+    --popover: 30 4% 7%;
+    --popover-foreground: 37 33% 91%;
 
-    --primary: 0 0% 100%;
-    --primary-foreground: 0 0% 3%;
+    --primary: 37 33% 91%;
+    --primary-foreground: 0 0% 4%;
 
     --secondary: 0 0% 7%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary-foreground: 37 33% 91%;
 
     --muted: 0 0% 9%;
-    --muted-foreground: 0 0% 62%;
+    --muted-foreground: 37 8% 61%;
 
     --accent: 0 0% 14%;
-    --accent-foreground: 0 0% 98%;
+    --accent-foreground: 37 33% 91%;
 
-    --destructive: 0 75% 44%;
+    --destructive: 350 85% 42%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 0 0% 22%;
+    --border: 30 4% 16%;
     --input: 0 0% 9%;
-    --ring: 0 0% 100%;
+    --ring: 37 33% 91%;
 
     --forum-green: 0 0% 84%;
     --forum-gold: 0 0% 98%;
@@ -130,30 +140,83 @@
   }
 
   ::selection {
-    background-color: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
+    background-color: var(--ej-red);
+    color: #fff;
+  }
+
+  html {
+    scroll-padding-top: 72px;
+    -webkit-text-size-adjust: 100%;
   }
 
   :focus-visible {
-    outline: 2px solid hsl(var(--foreground));
-    outline-offset: 2px;
+    outline: 2px solid var(--ej-bone);
+    outline-offset: 3px;
   }
 
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
     background-image: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    position: relative;
+  }
+
+  /* Film grain over the whole page; never takes clicks. */
+  body::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
-    letter-spacing: 0.04em;
-    font-weight: 700;
+    letter-spacing: 0.02em;
+    font-weight: 800;
     text-transform: uppercase;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
 @layer utilities {
+  /* Blackletter: display only. Never body copy, prices or buttons. */
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .font-wide {
+    font-stretch: 125%;
+  }
+
+  .label {
+    font-family: var(--font-body);
+    font-stretch: 125%;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
   .tracking-token-label {
     letter-spacing: var(--tracking-label);
   }

@@ -60,7 +60,7 @@ const CheckoutRedirect = () => {
     <div className="min-h-screen bg-background">
       <NotificationBar />
       <Header />
-      <main className="container mx-auto max-w-xl px-4 py-20 text-center">
+      <main id="main" className="container mx-auto max-w-xl px-4 py-20 text-center">
         {!items.length ? (
           <>
             <h1 className="font-heading text-3xl font-bold uppercase">Your cart is empty</h1>

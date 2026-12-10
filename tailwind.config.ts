@@ -39,6 +39,7 @@ export default {
         body: ["var(--font-body)"],
         mono: ["var(--font-mono)"],
         heading: ["var(--font-heading)"],
+        display: ["var(--font-display)"],
       },
       spacing: {
         "space-1": "var(--space-1)",
@@ -51,6 +52,17 @@ export default {
         "space-8": "var(--space-8)",
       },
       colors: {
+        ej: {
+          black: "var(--ej-black)",
+          card: "var(--ej-card)",
+          bone: "var(--ej-bone)",
+          mute: "var(--ej-mute)",
+          line: "var(--ej-line)",
+          field: "var(--ej-field)",
+          red: "var(--ej-red)",
+          "red-hover": "var(--ej-red-hover)",
+          "red-text": "var(--ej-red-text)",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -123,11 +135,16 @@ export default {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.7" },
         },
+        marquee: {
+          from: { transform: "translateX(0)" },
+          to: { transform: "translateX(-50%)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         pulse: "pulse 2s ease-in-out infinite",
+        marquee: "marquee 40s linear infinite",
       },
     },
   },
