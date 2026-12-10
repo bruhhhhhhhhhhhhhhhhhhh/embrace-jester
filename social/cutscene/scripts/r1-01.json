@@ -1,0 +1,142 @@
+{
+ "id": "r1-01",
+ "vid": "r1-01",
+ "cell": {
+  "format": "cutscene",
+  "depth": 8,
+  "voice": "dialogue",
+  "length": "medium",
+  "hook": "word",
+  "jester": "yes",
+  "product": 1
+ },
+ "title": "what's his number",
+ "premise": "the rater gives the jester a 4.25 outside the club; the bouncer waves the jester straight in.",
+ "jokeOn": "the Rater and his door theory: his numbers mean nothing to the one man who runs the door",
+ "sendTo": "the friend who gives everyone a number: the only number that got anyone in was a phone number",
+ "payoff": "rater: 'what's his number?' bouncer: 'it's in my phone.'",
+ "shirt": {
+  "design": "heavy cream tee; tiny lower-case serif 'low cortisol.' on the left chest, nothing else on the front; small jester-hat crest at the back neck",
+  "shown": "worn",
+  "closeUpAt": 9.5
+ },
+ "seconds": 15,
+ "beats": [
+  {
+   "t": 0,
+   "dur": 2.6,
+   "show": "night, club queue. close on the rater holding a whiteboard that reads 4.25, pointing it at the jester",
+   "who": "rater",
+   "say": "jester. four point two five. brutal."
+  },
+  {
+   "t": 2.6,
+   "dur": 1.6,
+   "show": "the jester reads the board, nods like it is a nice drawing",
+   "who": "jester",
+   "say": "nice. decimals."
+  },
+  {
+   "t": 4.2,
+   "dur": 3.0,
+   "show": "rater taps a second chart titled 'door theory'",
+   "who": "rater",
+   "say": "door theory. under a six, you wait."
+  },
+  {
+   "t": 7.2,
+   "dur": 2.3,
+   "show": "bouncer unhooks the velvet line without looking at the chart",
+   "who": "bouncer",
+   "say": "jester. you're good. go in."
+  },
+  {
+   "t": 9.5,
+   "dur": 1.5,
+   "show": "one-second close-up of the chest print as the jester walks past the rater: low cortisol."
+  },
+  {
+   "t": 11.0,
+   "dur": 2.0,
+   "show": "close on the rater, whiteboard drooping",
+   "who": "rater",
+   "say": "what. what's his number?"
+  },
+  {
+   "t": 13.0,
+   "dur": 2.0,
+   "show": "close on the bouncer, flat. hard cut to black on the last word",
+   "who": "bouncer",
+   "say": "it's in my phone."
+  }
+ ],
+ "skit": {
+  "cast": [
+   "rater",
+   "jester",
+   "bouncer"
+  ],
+  "set": "outside a club at night: velvet line, short queue, neon sign, heavy bloom",
+  "lines": [
+   {
+    "who": "rater",
+    "text": "jester. four point two five. brutal.",
+    "expr": "smug",
+    "close": true
+   },
+   {
+    "who": "jester",
+    "text": "nice. decimals.",
+    "expr": "calm",
+    "close": false
+   },
+   {
+    "who": "rater",
+    "text": "door theory. under a six, you wait.",
+    "expr": "smug",
+    "close": false
+   },
+   {
+    "who": "bouncer",
+    "text": "jester. you're good. go in.",
+    "expr": "calm",
+    "close": false
+   },
+   {
+    "who": "rater",
+    "text": "what. what's his number?",
+    "expr": "shock",
+    "close": true
+   },
+   {
+    "who": "bouncer",
+    "text": "it's in my phone.",
+    "expr": "neutral",
+    "close": true
+   }
+  ]
+ },
+ "captions": {
+  "tiktok": "door theory lasted eleven seconds.",
+  "instagram": "he had a number. the other guy had the bouncer's."
+ },
+ "hashtags": {
+  "tiktok": [
+   "#ps2",
+   "#cutscene",
+   "#skit",
+   "#comedy"
+  ],
+  "instagram": [
+   "#skit",
+   "#comedy",
+   "#ps2",
+   "#streetwear"
+  ]
+ },
+ "careful": [
+  "4.25: the only number in the skit is given to the jester himself, and he shrugs it off",
+  "'under a six': said by the Rater as his theory and proven wrong five seconds later; nobody else is given a number"
+ ],
+ "notes": "28 spoken words in 15 s. Last word cuts hard so it loops into 'jester. four point two five.'"
+}

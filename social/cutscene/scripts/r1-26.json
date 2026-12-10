@@ -1,0 +1,150 @@
+{
+ "id": "r1-26-c",
+ "vid": "r1-26",
+ "cell": {
+  "format": "cutscene",
+  "depth": 2,
+  "voice": "dialogue",
+  "length": "medium",
+  "hook": "word",
+  "jester": "yes",
+  "product": 0
+ },
+ "title": "show me the lifts",
+ "premise": "The Rater accuses the jester of faking his height and demands to see the lifts in his shoes. They are not in his shoes.",
+ "jokeOn": "the Rater and his height chart, plus the jester's calm confession of his own fraud",
+ "sendTo": "the friend who is 5'9 and says 5'11, and the friend who keeps checking",
+ "payoff": "His shoes are clean. The two inches are in the hat. Chad respects it.",
+ "shirt": {
+  "design": "no product in this video",
+  "shown": "none"
+ },
+ "seconds": 14,
+ "skit": {
+  "cast": [
+   "rater",
+   "jester",
+   "chad"
+  ],
+  "set": "house party hallway at night; the rater's whiteboard with a hand-drawn height chart leans on the wall",
+  "lines": [
+   {
+    "who": "rater",
+    "text": "fraud.",
+    "expr": "angry",
+    "close": true
+   },
+   {
+    "who": "rater",
+    "text": "you're 5'9. the chart says 5'11.",
+    "expr": "disgust",
+    "close": false
+   },
+   {
+    "who": "rater",
+    "text": "show me the lifts.",
+    "expr": "angry",
+    "close": false
+   },
+   {
+    "who": "jester",
+    "text": "shoes are clean, pal.",
+    "expr": "calm",
+    "close": false
+   },
+   {
+    "who": "rater",
+    "text": "then where.",
+    "expr": "shock",
+    "close": true
+   },
+   {
+    "who": "jester",
+    "text": "the hat.",
+    "expr": "smug",
+    "close": true
+   },
+   {
+    "who": "chad",
+    "text": "high iq. mirin.",
+    "expr": "calm",
+    "close": false
+   }
+  ]
+ },
+ "beats": [
+  {
+   "t": 0,
+   "dur": 1.5,
+   "show": "Extreme close-up of the rater mid-shout, finger pointing off screen. Yellow subtitle.",
+   "text": "fraud.",
+   "say": "fraud.",
+   "who": "rater"
+  },
+  {
+   "t": 1.5,
+   "dur": 3,
+   "show": "Two-shot: the rater taps the height chart on his whiteboard; the jester stands at the 5'11 line, hat on, relaxed.",
+   "say": "you're 5'9. the chart says 5'11.",
+   "who": "rater"
+  },
+  {
+   "t": 4.5,
+   "dur": 2,
+   "show": "The rater crouches to inspect the jester's shoes.",
+   "say": "show me the lifts.",
+   "who": "rater"
+  },
+  {
+   "t": 6.5,
+   "dur": 2,
+   "show": "The jester lifts one flat sneaker and turns it over. Nothing.",
+   "say": "shoes are clean, pal.",
+   "who": "jester"
+  },
+  {
+   "t": 8.5,
+   "dur": 1.5,
+   "show": "Close on the rater, looking up from the floor.",
+   "say": "then where.",
+   "who": "rater"
+  },
+  {
+   "t": 10,
+   "dur": 2,
+   "show": "Close on the jester. A tiny tilt of the head; the tall jester hat wobbles. Bells.",
+   "say": "the hat.",
+   "who": "jester"
+  },
+  {
+   "t": 12,
+   "dur": 2,
+   "show": "Chad, a head taller than both, nods slowly with his arms folded. The rater stares at his chart.",
+   "say": "high iq. mirin.",
+   "who": "chad"
+  }
+ ],
+ "captions": {
+  "tiktok": "lift fraud allegations. shoes are clean. check the hat.",
+  "instagram": "5'9. 5'11 with the hat."
+ },
+ "careful": [
+  "chad: the cast name of the generic tall friend who admires the jester; no ethnic variant, nobody is ranked against him",
+  "fraud: aimed at the jester by the theory guy and owned by the jester himself"
+ ],
+ "notes": "22 spoken words in 14 s. Hook dial \"word\": the first frame is the niche word shouted. Depth 2: fraud, lifts, high iq and mirin are used in their forum slots and never explained. The only height named is the jester's own.",
+ "hashtags": {
+  "tiktok": [
+   "#embracejester",
+   "#jestermaxxing",
+   "#comedy",
+   "#meme"
+  ],
+  "instagram": [
+   "#embracejester",
+   "#jester",
+   "#comedy",
+   "#streetwear"
+  ]
+ }
+}
