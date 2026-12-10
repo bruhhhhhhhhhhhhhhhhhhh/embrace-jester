@@ -46,9 +46,9 @@
   {
    "t": 5.7,
    "dur": 1.2,
-   "show": "Maya beside him, one flat nod.",
+   "show": "Maya beside him, one flat look.",
    "who": "maya",
-   "say": "legit."
+   "say": "source?"
   },
   {
    "t": 6.9,
@@ -63,11 +63,6 @@
    "show": "One-second close-up on the jester's left chest ('results pending.'), tilt up to his face. He is having a great time.",
    "who": "jester",
    "say": "bump."
-  },
-  {
-   "t": 10.5,
-   "dur": 1.5,
-   "show": "The Rater stares, then uncaps the marker and turns back to the board to continue. Cut to the first frame."
   }
  ],
  "skit": {
@@ -99,7 +94,7 @@
    },
    {
     "who": "maya",
-    "text": "legit.",
+    "text": "source?",
     "expr": "neutral",
     "close": false
    },
