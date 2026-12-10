@@ -174,7 +174,7 @@ const Header = ({ overlay = false }: HeaderProps) => {
                     <span className="ej-suit" aria-hidden="true" />
                     {count ? `See your hand (${count})` : "Your hand is empty"}
                   </Link>
-                  <p className="mt-3 text-center text-[13px] text-ej-mute">Free US shipping over $100</p>
+                  <p className="mt-3 text-center text-[13px] text-ej-mute">Free shipping over $60</p>
                 </div>
               </Dialog.Content>
             </Dialog.Portal>

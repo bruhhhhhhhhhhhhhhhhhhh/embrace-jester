@@ -242,7 +242,7 @@ const Product = () => {
               </p>
               <p className="text-[14px] text-ej-mute">
                 <Truck className="mr-1.5 inline h-4 w-4 -translate-y-px" aria-hidden="true" />
-                Free US shipping over $100
+                Free shipping over $60
               </p>
             </div>
 
@@ -411,7 +411,7 @@ const Product = () => {
               <li className="flex gap-3">
                 <Truck className="mt-0.5 h-4 w-4 shrink-0 text-ej-bone" aria-hidden="true" />
                 <span>
-                  {PRODUCTION_LINE} Shipping is $8, free over $100.
+                  {PRODUCTION_LINE} Shipping is $8, free over $60.
                 </span>
               </li>
             </ul>

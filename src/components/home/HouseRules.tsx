@@ -6,7 +6,7 @@ import { legal } from "@/config/legal";
 const RULES = [
   {
     icon: Truck,
-    title: "$8 shipping. Free over $100.",
+    title: "$8 shipping. Free over $60.",
     body: "US and Canada. Shipping is shown before you pay, never added at the end.",
   },
   {

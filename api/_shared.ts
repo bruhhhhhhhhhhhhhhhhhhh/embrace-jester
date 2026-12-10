@@ -8,7 +8,7 @@ type InvProduct = { id: string; title: string; variants?: InvVariant[]; options?
 
 const products = (inventory as { products: InvProduct[] }).products;
 
-export const FREE_SHIPPING_FROM_CENTS = 10000;
+export const FREE_SHIPPING_FROM_CENTS = 6000;
 export const STANDARD_SHIPPING_CENTS = 800;
 export const MAX_LINES = 20;
 export const MAX_QTY = 10;

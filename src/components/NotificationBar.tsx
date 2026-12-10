@@ -6,7 +6,7 @@ const NotificationBar = () => (
     <p className="mx-auto flex min-h-9 max-w-7xl items-center justify-center gap-2 px-4 text-center text-[13px] font-medium leading-tight text-ej-mute">
       <span className="ej-suit !h-2 !w-2" aria-hidden="true" />
       <span>
-        <b className="font-bold text-ej-bone">Free US shipping over $100.</b> $8 under.
+        <b className="font-bold text-ej-bone">Free shipping over $60.</b> $8 under.
       </span>
       <Link
         to="/shipping"

@@ -273,7 +273,7 @@ const Hero = () => {
               See the deck
             </Link>
           </div>
-          <p className="mt-5 hidden text-[14px] text-ej-mute lg:block">Free US shipping over $100 · Apple Pay, Google Pay and Link at checkout</p>
+          <p className="mt-5 hidden text-[14px] text-ej-mute lg:block">Free shipping over $60 · Apple Pay, Google Pay and Link at checkout</p>
         </div>
       </div>
 

@@ -2,13 +2,13 @@ import type { Product } from "@/data/products";
 import { legal } from "@/config/legal";
 
 /** Same numbers the checkout function uses (api/_shared.ts). */
-export const FREE_SHIPPING_FROM = 100;
+export const FREE_SHIPPING_FROM = 60;
 export const STANDARD_SHIPPING = 8;
 
 export const shippingFor = (subtotal: number) =>
   subtotal <= 0 || subtotal >= FREE_SHIPPING_FROM ? 0 : STANDARD_SHIPPING;
 
-export const SHIPPING_LINE = "Free US shipping over $100";
+export const SHIPPING_LINE = "Free shipping over $60";
 const transit = legal.shippingPolicy.standardTransitBusinessDays.replace(/ after fulfillment$/, "");
 export const PRODUCTION_LINE = `Made to order: production starts within ${legal.shippingPolicy.processingWindowBusinessDays}, then delivery takes ${transit}.`;
 export const RETURNS_LINE = `Misprint or damage? Replaced free if reported within ${legal.returnPolicy.defectReportWindowDays} days. No size swaps (it's printed for you), so check the size guide.`;

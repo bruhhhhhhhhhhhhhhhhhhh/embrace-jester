@@ -25,7 +25,7 @@ export const QUESTIONS = [
   },
   {
     q: "Where do you ship, and what does it cost?",
-    a: "The US and Canada. Standard shipping is $8, and free on orders over $100.",
+    a: "The US and Canada. Standard shipping is $8, and free on orders over $60.",
   },
   {
     q: "How do I pay?",
