@@ -170,7 +170,7 @@ if kind == 'walk' and rig:
     carried += [o for o in bpy.data.objects if o.name.startswith('carry_')]
     base = {o.name: o.location.copy() for o in carried}
     walk_from, walk_to = V((0.1 * side, 0.9, 0)), V((-0.05 * side, -0.6, 0))
-    steps = 1.8  # per second
+    steps = job.get('steps', 1.8)  # per second
     for f in range(1, F + 1, 2):
         u = (f - 1) / max(1, F - 1)
         ph = (f - 1) / fps * steps * math.pi
@@ -180,12 +180,28 @@ if kind == 'walk' and rig:
         rig.keyframe_insert('rotation_euler', frame=f)
         for o in carried:
             o.location = base[o.name] + off; o.keyframe_insert('location', frame=f)
+    # legs: a real step cycle (thigh swings, knee bends on the swing leg), so a full-body walk reads as walking
+    lw = job.get('leg_swing', 24)
+    for b, ph0 in (('thigh_l', 0.0), ('thigh_r', math.pi)):
+        if b in rig.pose.bones:
+            th = rig.pose.bones[b]; th.rotation_mode = 'XYZ'; tb = th.rotation_euler.copy()
+            ca = rig.pose.bones.get(b.replace('thigh', 'calf'))
+            if ca:
+                ca.rotation_mode = 'XYZ'; cb = ca.rotation_euler.copy()
+            for f in range(1, F + 1):
+                ph = (f - 1) / fps * steps * math.pi + ph0
+                sw = math.radians(lw * math.sin(ph)); ax = job.get('leg_axis', 'x')
+                th.rotation_euler = (tb.x + (sw if ax == 'x' else 0), tb.y + (sw if ax == 'y' else 0), tb.z + (sw if ax == 'z' else 0))
+                th.keyframe_insert('rotation_euler', frame=f)
+                if ca:
+                    bend = max(0.0, math.cos(ph)) * math.radians(lw * 1.6)  # the leg coming forward folds at the knee
+                    ca.rotation_euler = (cb.x + bend, cb.y, cb.z); ca.keyframe_insert('rotation_euler', frame=f)
     for b, sgn in (('upperarm_l', 1), ('upperarm_r', -1)):  # arm swing
         if b in rig.pose.bones and not any(c.type == 'IK' for c in rig.pose.bones[b.replace('upper', 'lower')].constraints):
             pb = rig.pose.bones[b]; pb.rotation_mode = 'XYZ'; base = pb.rotation_euler.copy()
             for f in range(1, F + 1, 3):
                 ph = (f - 1) / fps * steps * math.pi
-                pb.rotation_euler = (base.x + math.radians(9 * sgn * math.sin(ph)), base.y, base.z); pb.keyframe_insert('rotation_euler', frame=f)
+                pb.rotation_euler = (base.x + math.radians(job.get('arm_swing', 16) * sgn * math.sin(ph)), base.y, base.z); pb.keyframe_insert('rotation_euler', frame=f)
 
 if job.get('hide_speaker'):  # a cutaway to an object: nobody in the way
     for o in own:
@@ -254,6 +270,12 @@ if kind == 'chest':
     for d in (0.8, 0.72):
         path.append((aim + V((0.08 * side * d, -d, 0.02)), aim))
     cd.dof.aperture_fstop = 4.0  # the print is the point of this shot: keep all of it sharp
+elif kind == 'walk' and walk_from is not None and job.get('full'):
+    # full body, low and in front, like a game's hero-entrance: he walks at us, feet on the ground
+    for k2, wp in enumerate((walk_from, walk_to)):
+        aim = V((hx + wp.x, hy + wp.y, hz * 0.55))
+        path.append((V((0.35 * side, wp.y - 3.3 + 0.35 * k2, hz * 0.42)), aim))
+    cd.lens = 32; cd.dof.aperture_fstop = 8.0
 elif kind == 'walk' and walk_from is not None:
     cam_at = V((0.9 * side, -2.4, hz - 0.12))
     for wp in (walk_from, walk_to):
@@ -395,6 +417,48 @@ if rig and job.get('speaking') and kind not in ('chest', 'prop') and 'lowerarm_l
                 px, py, pz = poses[k % len(poses)]
                 tgt.location = (hl.x + sx * px, hl.y + py, hl.z + pz); tgt.keyframe_insert('location', frame=round(f))
                 f += fps * rnd.uniform(0.38, 0.55); k += 1
+
+# ---------- ground under full-body shots (the HDRI has no floor to stand on) ----------
+if job.get('floor'):
+    fm = mat('floor', tuple(job.get('floor_rgb', (0.06, 0.06, 0.065))), 0.85)
+    nt_ = fm.node_tree; bs = nt_.nodes['Principled BSDF']
+    nz = nt_.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6.0
+    rp = nt_.nodes.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].color = (*job.get('floor_rgb', (0.06, 0.06, 0.065)), 1)
+    rp.color_ramp.elements[1].color = tuple(min(1, c * 2.2) for c in job.get('floor_rgb', (0.06, 0.06, 0.065))) + (1,)
+    nt_.links.new(nz.outputs['Fac'], rp.inputs['Fac']); nt_.links.new(rp.outputs['Color'], bs.inputs['Base Color'])
+    add('plane', (0, 0, 0.0), (15, 15, 1), fm)
+
+# ---------- true PS2 look: low-poly meshes, tiny point-sampled textures, no lens blur, distance fog ----------
+# (the viral game-cutscene style is stiff on purpose: a 2004 game, not a film; realistic skin with stiff acting reads as uncanny)
+if job.get('lowpoly'):
+    lp = job['lowpoly']
+    for o in sc.objects:
+        if o.type == 'MESH' and len(o.data.polygons) > 300:
+            m = o.modifiers.new('ps2', 'DECIMATE'); m.decimate_type = 'COLLAPSE'
+            m.ratio = lp.get('ratio', 0.14) if o.name.startswith('Body') else lp.get('ratio_cloth', 0.2)
+            o.data.shade_flat() if lp.get('flat') else None
+    tex = lp.get('tex', 128)
+    for img in bpy.data.images:
+        env = img.name.lower().endswith(('.hdr', '.exr'))
+        keep = any(k in img.name.lower() for k in ('print', 'board', 'crest', 'logo'))  # words must stay readable
+        t2 = lp.get('env', 1024) if env else tex
+        if not keep and img.size[0] > t2 and img.source in ('FILE', 'GENERATED') and img.name not in ('Render Result', 'Viewer Node'):
+            try:
+                img.scale(t2, max(1, int(t2 * img.size[1] / img.size[0])))
+            except Exception:
+                pass
+    for mt in bpy.data.materials:
+        if mt.use_nodes:
+            for nd in mt.node_tree.nodes:
+                if nd.type == 'TEX_IMAGE' and not any(k in (nd.image.name.lower() if nd.image else '') for k in ('print', 'board', 'crest', 'logo')):
+                    nd.interpolation = 'Closest'
+                if nd.type == 'BSDF_PRINCIPLED':
+                    for k, v in (('Specular IOR Level', 0.2), ('Coat Weight', 0.0), ('Subsurface Weight', 0.0)):
+                        if k in nd.inputs:
+                            nd.inputs[k].default_value = v
+    sc.camera.data.dof.use_dof = False
+    if hasattr(sc.eevee, 'use_shadow_jitter_viewport'):
+        pass
 
 # ---------- render ----------
 eng = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items]

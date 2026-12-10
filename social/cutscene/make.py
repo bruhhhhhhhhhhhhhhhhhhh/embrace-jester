@@ -286,7 +286,12 @@ def plan(script, cast):
                 shown_prop.add(hit)
                 continue
             who = who_in(show)
-            shot = {'who': who, 'expr': 'shock' if who == 'rater' else 'calm', 'close': False, 'dur': min(1.8, max(1.0, b.get('dur', 1.5)))}
+            shot = {'who': who, 'expr': b.get('expr', 'shock' if who == 'rater' else 'calm'), 'close': bool(b.get('close', False)),
+                    'dur': min(1.8, max(1.0, b.get('dur', 1.5)))}
+        if b.get('text'):
+            shot['text'] = b['text']                                  # on-screen words for a silent beat (an edit's caption)
+        if not say and b.get('dur'):
+            shot['dur'] = b['dur']
         # who is he talking to: the last other speaker, else the next one
         partner = last_speaker if last_speaker and last_speaker != shot['who'] else next(
             (x.get('who') for x in beats[bi + 1:] if x.get('who') and x.get('who') != shot['who']), None)
@@ -296,7 +301,14 @@ def plan(script, cast):
         if partner not in cast:
             partner = next((w for w in order if w != shot['who']), None)
         shot['partner'] = partner
-        if not shots and partner and not shot.get('close'):
+        hero_walk = not say and (b.get('full') or re.search(r"full[- ]body|head to toe|slow[- ]?mo|slow motion", low)) and \
+            re.search(r"\b(walks?|walking|steps? (in|past|through)|strolls?|goes in|heads? in|enters?)\b", low)
+        if hero_walk:
+            shot['kind'] = 'walk'; shot['full'] = True              # hero entrance: whole body, feet on the ground
+            shot['steps'] = 1.0 if re.search(r"slow", low) else 1.7
+        elif not say and shot.get('close'):
+            shot['kind'] = 'single'                                 # a silent reaction close-up (shock, smirk)
+        elif not shots and partner and not shot.get('close'):
             shot['kind'] = 'two'                                    # the opener sets the room
         elif partner and ('two-shot' in low or 'two shot' in low) and not any(x.get('kind') == 'two' for x in shots[-1:]):
             shot['kind'] = 'two'                                    # the script asks for both in frame
@@ -305,6 +317,9 @@ def plan(script, cast):
             shot['close'] = False
         elif not say and re.search(r"\b(walks?|walking|steps? (in|past|through)|strolls?|goes in|heads? in|enters?)\b", low):
             shot['kind'] = 'walk'                                   # the win happens on screen: he walks in
+            if b.get('full') or re.search(r"full[- ]body|head to toe|slow[- ]?mo|slow motion", low):
+                shot['full'] = True                                 # hero entrance: whole body, feet on the ground
+                shot['steps'] = 1.0 if re.search(r"slow", low) else 1.7
         elif not say and len({w for k, w in NAMES if k in low}) >= 2 and partner:
             shot['kind'] = 'two'                                    # action between people (the rope opens, he walks in)
         elif shot.get('close') or not partner:
@@ -371,7 +386,7 @@ def main():
     ap.add_argument('scripts'); ap.add_argument('--vid'); ap.add_argument('--out', required=True)
     ap.add_argument('--plan', action='store_true'); ap.add_argument('--fps', type=int, default=24)
     ap.add_argument('--workers', type=int, default=2); ap.add_argument('--samples', type=int, default=3)
-    ap.add_argument('--res', default='432x768')
+    ap.add_argument('--res', default='270x480')  # PS2-era size; the finish scales x4 with hard pixels
     ap.add_argument('--look', default='ps2', choices=['ps2', 'clean'], help='ps2: soft, glowy, low-res game-cutscene finish')
     ap.add_argument('--only', help='re-render only these shot numbers (e.g. 1,4) and keep the rest, then re-assemble')
     a = ap.parse_args()
@@ -455,6 +470,10 @@ def main():
         job = {'hdri': str(ASSETS / 'hdri' / f'{hdri}.hdr'), 'hdri_rot': rot0 + (0 if sd > 0 else 150), 'frames': frames,
                'fps': a.fps, 'out_dir': str(d), 'res': [W, H], 'expr': s['expr'], 'close': s.get('close', False),
                'side': sd, 'yaw': -9 * sd, 'seed': i + 7, 'samples': a.samples, 'kind': kind}
+        if a.look == 'ps2':
+            job['lowpoly'] = {'ratio': 0.12, 'tex': 96}             # a 2004 game: low-poly, tiny point-sampled textures
+        if kind == 'walk' and s.get('full'):
+            job.update({'full': True, 'floor': True, 'steps': s.get('steps', 1.8)})
         partner = s.get('partner')
         if kind == 'two' and partner in blends:
             pp = (0.66 * sd, 0.22)
@@ -513,6 +532,13 @@ def main():
     for i, s in enumerate(shots):
         for f in sorted((out / f'shot_{i:02d}').glob('f_*.jpg')):
             n += 1; os.link(f, seq / f'{n:05d}.jpg')
+    ec = script.get('endcard')
+    ec_dur = 2.6 if ec else 0.0
+    if ec:  # freeze on the last frame: big words, then the comment keyword types itself into a comment bar
+        last = seq / f'{n:05d}.jpg'
+        for _ in range(round(ec_dur * a.fps)):
+            n += 1; os.link(last, seq / f'{n:05d}.jpg')
+    t_end = total; total += ec_dur
     mix = np.zeros(int((total + 0.5) * SR), dtype=np.float32)
     for s in shots:
         if s.get('wav'):
@@ -529,19 +555,49 @@ def main():
         return f'{h}:{m:02d}:{sec:05.2f}'
     ass = ['[Script Info]', 'ScriptType: v4.00+', 'PlayResX: 1080', 'PlayResY: 1920', '', '[V4+ Styles]',
            'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-           'Style: Sub,Liberation Sans,72,&H0000E6FF,&H0000E6FF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,4.5,2,2,90,90,300,1',
+           'Style: Sub,Liberation Sans,92,&H0000E6FF,&H0000E6FF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,6,2,2,70,70,430,1',
+           'Style: Big,Liberation Sans,118,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,9,3,5,60,60,0,1',
+           'Style: Top,Liberation Sans,84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,7,2,8,70,70,330,1',
+           'Style: Bar,Liberation Sans,54,&H00303030,&H00303030,&H00FFFFFF,&H00FFFFFF,0,0,0,0,100,100,0,0,3,22,0,1,90,90,230,1',
            '', '[Events]', 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
+    # captions: short, big chunks (2-3 words) timed across the spoken line, not one long sentence
     for s in shots:
         if s.get('say'):
-            ass.append(f"Dialogue: 0,{ts(s['start'] + 0.04)},{ts(s['start'] + s['dur'] - 0.02)},Sub,,0,0,{110 if 'board' in s else 0},,{s['say']}")
+            words = s['say'].split()
+            chunks, cur = [], []
+            for w_ in words:
+                cur.append(w_)
+                if len(cur) >= 3 or w_[-1:] in '.?!,':
+                    chunks.append(' '.join(cur)); cur = []
+            if cur:
+                chunks.append(' '.join(cur))
+            t0 = s['start'] + lead; span = max(0.4, s.get('voice_len', s['dur'] - lead))
+            tot = sum(len(c) + 3 for c in chunks)
+            for k, c in enumerate(chunks):
+                d_ = span * (len(c) + 3) / tot
+                st = t0 if k == 0 else t0 + 0.0
+                en = t0 + d_ if k < len(chunks) - 1 else s['start'] + s['dur'] - 0.02
+                ass.append(f"Dialogue: 0,{ts(max(s['start'], st - (lead if k == 0 else 0)))},{ts(en)},Sub,,0,0,{110 if 'board' in s else 0},,{c}")
+                t0 += d_
+    for s in shots:
+        if s.get('text'):
+            ass.append(f"Dialogue: 1,{ts(s['start'] + 0.05)},{ts(s['start'] + s['dur'])},Top,,0,0,0,,{s['text']}")
+    if ec:
+        ass.append(f"Dialogue: 1,{ts(t_end + 0.15)},{ts(total)},Big,,0,0,0,,{{\\fad(120,0)}}{ec.get('words', '')}")
+        kw = ec.get('keyword', 'JESTER')
+        ta = t_end + 0.9
+        ass.append(f"Dialogue: 1,{ts(ta)},{ts(ta + 0.35)},Bar,,0,0,0,,Add a comment...        ")
+        for k in range(1, len(kw) + 1):
+            st = ta + 0.35 + 0.11 * (k - 1); en = total if k == len(kw) else st + 0.11
+            ass.append(f"Dialogue: 1,{ts(st)},{ts(en)},Bar,,0,0,0,,{{\\c&H000000&}}{kw[:k]}|        ")
     (out / 'subs.ass').write_text('\n'.join(ass) + '\n')
     final = out / f"{script.get('vid', 'cutscene')}.mp4"
     if a.look == 'ps2':
         # PS2 cutscene finish: drawn small and soft, a warm bloom, rich colour, a light film of noise, then scaled up;
         # the yellow subtitles go on last at full size so they stay crisp like the game's
-        vf = ('scale=360:640:flags=bilinear,eq=contrast=1.1:saturation=1.25:gamma=0.97,format=gbrp,split[a][b];'
-              '[b]gblur=sigma=6[g];[a][g]blend=all_mode=screen:all_opacity=0.33,'   # eq must run before gbrp (it shifts colour in RGB)
-              'scale=1080:1920:flags=bicubic,format=yuv420p,noise=alls=5:allf=t,vignette=PI/5,'
+        vf = ('eq=contrast=1.08:saturation=1.2:gamma=0.97,format=gbrp,split[a][b];'
+              '[b]gblur=sigma=2.5[g];[a][g]blend=all_mode=screen:all_opacity=0.22,'   # eq must run before gbrp (it shifts colour in RGB)
+              f'scale=1080:1920:flags=neighbor,format=yuv420p,noise=alls=3:allf=t,vignette=PI/6,'
               f"ass={out / 'subs.ass'}")
     else:
         vf = ('scale=1080:1920:flags=lanczos,eq=contrast=1.05:saturation=1.1,'
