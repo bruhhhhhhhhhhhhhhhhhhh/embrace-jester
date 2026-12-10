@@ -23,7 +23,7 @@ jobs:
   render:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
@@ -44,7 +44,7 @@ jobs:
         env:
           JESTER_TOOL: /nonexistent
         run: |
-          python3 social/cutscene/make.py social/cutscene/scripts/${{ matrix.vid }}.json --out /tmp/cs/${{ matrix.vid }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+          python3 social/cutscene/make.py social/cutscene/scripts/${{ matrix.vid }}.json --out /tmp/cs/${{ matrix.vid }} --samples 8 ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
           mkdir -p out && cp /tmp/cs/${{ matrix.vid }}/${{ matrix.vid }}.mp4 /tmp/cs/${{ matrix.vid }}/shots.json /tmp/cs/${{ matrix.vid }}/subs.ass out/
       - uses: actions/upload-artifact@v4
         with:
