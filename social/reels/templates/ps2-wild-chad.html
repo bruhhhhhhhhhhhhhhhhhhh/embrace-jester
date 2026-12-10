@@ -1,0 +1,91 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="ps2.css">
+<style>
+.hp{position:absolute;background:rgba(240,236,224,.95);color:#111;border:5px solid #111;border-radius:8px;padding:16px 22px;font-size:26px;line-height:1.5;width:400px;box-shadow:6px 6px 0 rgba(0,0,0,.5)}
+.bar{height:16px;background:#333;border:3px solid #111;margin-top:6px;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:#3bd65a}
+.bar.aura i{background:#ffd23a}
+#menu{position:absolute;left:56px;right:56px;top:1150px;height:220px;box-sizing:border-box;background:linear-gradient(#1c2a8a,#0b1250);border:6px solid #fff;border-radius:10px;
+  display:grid;grid-template-columns:1fr 1fr;padding:34px 30px 30px 80px;font-size:40px;row-gap:30px;opacity:0}
+#menu div{position:relative}
+#menu div.on::before{content:"▶";position:absolute;left:-52px;color:#ffd23a}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+</style></head><body>
+<canvas id="gl"></canvas>
+<div class="hp" id="chadHp" style="left:70px;top:520px">CHAD <span style="float:right">LV.99</span><div class="bar"><i style="width:100%"></i></div></div>
+<div class="hp" id="youHp" style="left:600px;top:985px"><span id="youName">YOU</span> <span style="float:right" id="youLv">LV.7</span><div class="bar"><i id="youBar"></i></div><div style="font-size:20px;margin-top:8px">AURA</div><div class="bar aura"><i id="auraBar"></i></div></div>
+<div id="flash"></div>
+<div class="fx"></div>
+<div id="hook">WHEN <b>CHAD</b> WALKS<br>INTO YOUR GYM</div>
+<div id="dlg"><div class="who"></div><div class="txt"></div></div>
+<div id="menu"><div id="m0">FIGHT</div><div id="m1">COPE</div><div id="m2">EQUIP</div><div id="m3">RUN</div></div>
+<div id="end"><div class="mk" id="mk"></div><div class="nm">Embrace Jester</div><div class="sub">COURT CARD HOODIE<br>EQUIP: LINK IN BIO</div><div class="press">PRESS START</div></div>
+<script src="lib.js"></script>
+<script type="module">
+import { THREE, setup, person, pose, printTex, mesh, mat, dialog, endCard, prog, ease, lerp } from './ps2.js';
+window.READY = false;
+window.DURATION = 16;
+document.getElementById('mk').innerHTML = MARK;
+const { renderer, scene, camera } = setup({ bg: 0x6aa6e0, fog: [0x9cc4ea, 8, 26], hemi: [0xffffff, 0x5a7a4a, 2.4], sun: 2.8 });
+// battle field: grass, two platforms, gym wall
+const grass = mesh(new THREE.PlaneGeometry(60, 60, 10, 10), mat(0x5fa04e)); grass.rotation.x = -Math.PI / 2; scene.add(grass);
+scene.add(mesh(new THREE.BoxGeometry(30, 6, 1), mat(0xd8d2c4), 0, 3, -7));
+scene.add(mesh(new THREE.BoxGeometry(6, 1, 0.2), mat(0xc8102e), -3, 4.2, -6.4));
+for (const [x, z] of [[0.95, -2.4], [-0.75, 1.3]]) scene.add(mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.14, 10), mat(0x8cbf6a), x, 0.07, z));
+const chad = person({ tank: true, top: 0xf2f2f2, bottom: 0x1d2b55, hair: 0xe8c86a, height: 1.12, build: 1.45, jaw: true, skin: 0xd99a6c });
+const you = person({ top: 0x7d7d84, bottom: 0x2b3550, hair: 0x3a2414, build: 0.9, height: 0.97 });
+const youJ = person({ top: 0x0b0b0b, bottom: 0x111114, printMap: await printTex('court-card'), jester: true, jaw: true, height: 1.04, build: 1.1 });
+scene.add(chad.root, you.root, youJ.root);
+chad.root.position.set(0.95, 0.14, -2.4);
+for (const p of [you, youJ]) p.root.position.set(-0.75, 0.14, 1.3);
+
+const lines = [
+  { at: 0.2, end: 2.2, who: '', text: 'A wild CHAD appeared!' },
+  { at: 2.3, end: 3.6, who: '', text: 'CHAD used JAWLINE!' },
+  { at: 3.7, end: 4.9, who: '', text: "It's super effective." },
+  { at: 6.9, end: 8.8, who: '', text: 'YOU equipped COURT CARD HOODIE.' },
+  { at: 8.9, end: 10.9, who: '', text: "CHAD used FRAME... it's not very effective." },
+  { at: 11.0, end: 12.7, who: '', text: 'CHAD is asking where you got the fit.' },
+  { at: 12.8, end: 14.2, who: '', text: 'CHAD joined your party.' },
+];
+const $ = (id) => document.getElementById(id);
+
+window.render = (t) => {
+  const equipped = t >= 6.6;
+  you.root.visible = !equipped; youJ.root.visible = equipped;
+  const p = equipped ? youJ : you;
+  p.root.rotation.y = 0.7; pose(p, t, 0);
+  // hit shake
+  const hit = t > 3.0 && t < 3.6 ? Math.sin(t * 90) * 0.06 : 0;
+  p.root.position.x = -0.75 + hit;
+  // chad flexes on JAWLINE and FRAME, bows when he asks
+  chad.root.rotation.y = -0.6;
+  const flex = (t > 2.5 && t < 3.4) || (t > 9.2 && t < 10.2);
+  chad.arms[0].rotation.z = flex ? 2.3 : 0; chad.arms[1].rotation.z = flex ? -2.3 : 0;
+  chad.arms[0].rotation.x = 0; chad.arms[1].rotation.x = 0;
+  chad.body.rotation.x = t > 11.1 ? 0.25 * ease(prog(t, 11.1, 0.5)) : 0;
+  chad.root.position.x = 0.95 + (t > 12.9 ? 0.15 * ease(prog(t, 12.9, 0.9)) : 0);
+  chad.root.position.z = -2.4 + (t > 12.9 ? 2.6 * ease(prog(t, 12.9, 0.9)) : 0);
+  pose(chad, t, t > 12.9 && t < 13.8 ? 1 : 0);
+  // equip spin
+  if (t > 6.6 && t < 7.4) youJ.root.rotation.y = 0.7 + ease(prog(t, 6.6, 0.8)) * Math.PI * 2;
+  camera.position.set(0.1 + Math.sin(t * 0.4) * 0.08, 2.0, 6.8);
+  camera.lookAt(0.1, 1.2, -0.4);
+  renderer.render(scene, camera);
+  // UI
+  const hp = t < 3.2 ? 100 : t < 7.0 ? lerp(100, 18, ease(prog(t, 3.2, 0.6))) : lerp(18, 100, ease(prog(t, 7.0, 0.8)));
+  $('youBar').style.width = hp + '%'; $('youBar').style.background = hp < 30 ? '#e0393e' : '#3bd65a';
+  $('auraBar').style.width = (equipped ? lerp(6, 100, ease(prog(t, 7.0, 1.0))) : 6) + '%';
+  $('youName').textContent = equipped ? 'YOU (JESTER)' : 'YOU'; $('youLv').textContent = equipped ? 'LV.99' : 'LV.7';
+  $('flash').style.opacity = t > 6.4 && t < 6.9 ? 1 - prog(t, 6.4, 0.5) : t > 3.0 && t < 3.15 ? 0.6 : 0;
+  const menuOn = t >= 5.0 && t < 6.6;
+  $('menu').style.opacity = menuOn ? 1 : 0;
+  const sel = t < 5.4 ? 0 : t < 5.8 ? 1 : 2;
+  for (let i = 0; i < 4; i++) $('m' + i).className = i === sel ? 'on' : '';
+  $('m2').style.color = t > 6.1 && Math.floor(t * 12) % 2 ? '#ffd23a' : '#fff';
+  for (const id of ['chadHp', 'youHp']) $(id).style.opacity = t < 14.2 ? 1 : 0;
+  dialog(lines, t);
+  endCard(t, 14.3);
+};
+window.render(0);
+window.READY = true;
+</script></body></html>
