@@ -4,6 +4,7 @@ const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const http = require('http');
 
 (async () => {
   const name = process.argv[2];
@@ -11,11 +12,21 @@ const path = require('path');
   if (!name) throw new Error('usage: node render.cjs <template> [fps]');
   const out = path.join(__dirname, 'out');
   fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch();
+  // tiny local server: 3D templates load ES modules and textures, which file:// blocks
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+  const server = http.createServer((req, res) => {
+    const f = path.join(__dirname, decodeURIComponent(req.url.split('?')[0]));
+    if (!f.startsWith(__dirname) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' });
+    fs.createReadStream(f).pipe(res);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await (await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 })).newPage();
   page.on('pageerror', (e) => { console.error('page error', e.message); process.exitCode = 1; });
-  await page.goto('file://' + path.join(__dirname, 'templates', name + '.html'), { waitUntil: 'networkidle' });
+  await page.goto(`http://127.0.0.1:${server.address().port}/templates/${name}.html`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => window.READY !== false, null, { timeout: 30000 }); // 3D templates set READY=false until loaded
   const duration = await page.evaluate(() => window.DURATION);
   const total = Math.round(duration * fps);
   // -map_metadata -1 and bitexact strip encoder tags (metadata rule); no audio track (sound is added in-app).
@@ -36,5 +47,6 @@ const path = require('path');
     path.join(out, name + '.mp4')], { stdio: 'inherit' }).on('close', (c) => (c ? j(new Error('remux failed')) : r())));
   fs.unlinkSync(path.join(out, name + '.raw.mp4'));
   await browser.close();
+  server.close();
   console.log(`${name}: ${total} frames, ${duration}s -> out/${name}.mp4`);
 })();

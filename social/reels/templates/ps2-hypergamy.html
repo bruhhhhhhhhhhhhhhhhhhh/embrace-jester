@@ -1,0 +1,73 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="ps2.css"></head><body>
+<canvas id="gl"></canvas>
+<div id="tags"></div>
+<div class="fx"></div>
+<div id="hook">STACY HAS<br><b>HYPERGAMY.EXE</b><br>INSTALLED</div>
+<div id="dlg"><div class="who"></div><div class="txt"></div></div>
+<div id="end"><div class="mk" id="mk"></div><div class="nm">Embrace Jester</div><div class="sub">COURT CARD HOODIE<br>EQUIP: LINK IN BIO</div><div class="press">PRESS START</div></div>
+<script src="lib.js"></script>
+<script type="module">
+import { THREE, setup, street, person, pose, printTex, onScreen, dialog, endCard, prog, ease, lerp } from './ps2.js';
+window.READY = false;
+window.DURATION = 15;
+document.getElementById('mk').innerHTML = MARK;
+const { renderer, scene, camera } = setup();
+street(scene, { seed: 11 });
+const kevin = person({ top: 0x76767e, bottom: 0x2b3550, hair: 0x4a2e1a, build: 0.95 });
+const stacy = person({ girl: true, top: 0xe39ab8, bottom: 0x1a1a22, hair: 0xe6c36a, skin: 0xe8b48e, build: 0.82, height: 0.95 });
+const jester = person({ top: 0x0b0b0b, bottom: 0x111114, printMap: await printTex('court-card'), jester: true, jaw: true, height: 1.07, build: 1.12, shoes: 0xf2efe8 });
+for (const p of [kevin, stacy, jester]) scene.add(p.root);
+camera.position.set(0, 1.55, 6.2);
+
+// overlay tags
+const tags = document.getElementById('tags');
+const tag = (html) => { const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = html; tags.appendChild(d); return d; };
+const kTag = tag('KEVIN <span class="bad">LV.12</span><br>JAW&nbsp;&nbsp;<span class="bad">41</span><br>FRAME <span class="bad">30</span><br>AURA&nbsp;<span class="bad">12</span>');
+const jTag = tag('??? <span class="good">LV.99</span><br>JAW&nbsp;&nbsp;<span class="good">92</span><br>FRAME <span class="good">88</span><br>AURA&nbsp;<span class="gold">MAX</span>');
+const heart = tag('<span class="bad" style="font-size:40px">♥</span>'); heart.style.background = 'none'; heart.style.border = 'none';
+const scan = tag('<span class="gold">SCANNING...</span>');
+
+const lines = [
+  { at: 0.3, end: 2.6, who: 'STACY', text: 'I love you Kevin.' },
+  { at: 3.3, end: 6.4, who: 'SYSTEM', text: 'New male detected. Scanning...' },
+  { at: 6.6, end: 8.7, who: 'SYSTEM', text: 'Upgrade available.' },
+  { at: 8.9, end: 10.6, who: 'KEVIN', text: '...Stacy?' },
+  { at: 10.8, end: 13.2, who: 'SYSTEM', text: "It's not personal. It's hypergamy." },
+];
+
+window.render = (t) => {
+  // Kevin and Stacy stand together; the jester walks in from the right
+  kevin.root.position.set(-0.95, 0, 0.3);
+  const leave = ease(prog(t, 7.4, 1.4));
+  stacy.root.position.set(lerp(-0.4, 0.35, leave), 0, lerp(0.35, 0.5, leave));
+  stacy.root.rotation.y = lerp(-0.35, 0.9, ease(prog(t, 6.9, 0.5))) * (t < 8.8 ? 1 : 1) - (t > 8.8 ? 0.5 * ease(prog(t, 8.8, 0.4)) : 0);
+  pose(stacy, t, t > 7.4 && t < 8.8 ? 1 : 0);
+  const walkIn = ease(prog(t, 1.2, 2.2));
+  jester.root.position.set(lerp(3.4, 0.95, walkIn), 0, 0.1);
+  jester.root.rotation.y = t < 3.4 ? -1.2 + walkIn * 0.9 : -0.3;
+  pose(jester, t, t > 1.2 && t < 3.4 ? 1 : 0);
+  kevin.root.rotation.y = 0.35 + (t > 8.4 ? 0.9 * ease(prog(t, 8.4, 0.5)) : 0);
+  pose(kevin, t, 0);
+  kevin.head.rotation.x = t > 10 ? 0.35 * ease(prog(t, 10, 0.6)) : 0; // head drops
+  // camera: slow push-in, small shake on "upgrade"
+  const push = ease(prog(t, 0, 13));
+  camera.position.set(Math.sin(t * 0.5) * 0.1, 1.35, 7.8 - push * 0.7);
+  camera.lookAt(0, 1.3, 0);
+  renderer.render(scene, camera);
+
+  // tags follow the heads
+  const show = (el, on, p) => { el.style.opacity = on ? 1 : 0; el.style.left = Math.min(890, Math.max(190, p.x)) + 'px'; el.style.top = p.y + 'px'; };
+  show(kTag, t > 4.0 && t < 13.4, onScreen(kevin.head, camera, 0.3));
+  show(jTag, t > 5.0 && t < 13.4, onScreen(jester.head, camera, 0.6));
+  show(scan, t > 3.4 && t < 5.0 && Math.floor(t * 4) % 2, onScreen(stacy.head, camera, 0.32));
+  const a = onScreen(kevin.head, camera, 0), b = onScreen(stacy.head, camera, 0), c = onScreen(jester.head, camera, 0.05);
+  const hm = ease(prog(t, 6.8, 1.0));
+  const from = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 140 }, to = { x: (b.x + c.x) / 2 + 40, y: c.y - 60 };
+  show(heart, t < 13.4 && (t < 6.8 || t > 7.8 || Math.floor(t * 10) % 2), { x: lerp(from.x, to.x, hm), y: lerp(from.y, to.y, hm) - Math.sin(hm * Math.PI) * 120 });
+  heart.querySelector('span').style.color = t > 7.8 ? '#ff4a8a' : '#ff4a5a';
+  dialog(lines, t);
+  endCard(t, 13.3);
+};
+window.render(0);
+window.READY = true;
+</script></body></html>
