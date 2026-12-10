@@ -81,15 +81,17 @@ const drawFrame = (x: CanvasRenderingContext2D, colour: string) => {
   x.restore();
 };
 
+/** A joker's corner index: JOKER read top to bottom, the hat under it, like the joker in a real deck. */
 const drawIndex = (x: CanvasRenderingContext2D, fill: string) => {
   const draw = () => {
     x.fillStyle = fill;
-    x.font = '800 120px "EJ Didone", Georgia, serif';
+    x.font = '800 66px "EJ Didone", Georgia, serif';
     x.textAlign = "center";
-    x.fillText("J", 112, 190);
+    x.textBaseline = "alphabetic";
+    "JOKER".split("").forEach((ch, i) => x.fillText(ch, 108, 150 + i * 66));
     x.save();
-    x.translate(112, 250);
-    x.scale(0.32, 0.32);
+    x.translate(108, 470);
+    x.scale(0.3, 0.3);
     x.translate(-50, -50);
     x.fill(new Path2D(PARTS.hat), "evenodd");
     x.restore();
@@ -102,7 +104,7 @@ const drawIndex = (x: CanvasRenderingContext2D, fill: string) => {
   x.restore();
 };
 
-const drawFront = () => {
+export const drawFront = () => {
   const [c, x] = canvas2d();
   x.fillStyle = "#efe9df";
   x.fillRect(0, 0, CW, CH);
@@ -137,7 +139,7 @@ const drawFront = () => {
   return c;
 };
 
-const drawFrontFoil = () => {
+export const drawFrontFoil = () => {
   const [c, x] = canvas2d();
   x.fillStyle = "#000";
   x.fillRect(0, 0, CW, CH);

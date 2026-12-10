@@ -261,7 +261,7 @@ const Hero = () => {
             <FlipHeadline text={HEADLINE[face]} still={reduce} />
           </h1>
           <p className="mt-3 max-w-[32ch] text-[16px] leading-[1.42] text-ej-mute lg:mt-6 lg:text-[19px]">
-            Heavyweight tees, printed when you order. For men who rated themselves, then laughed.
+            Everyone's dealt a hand. Play the joker. Heavyweight tees, printed when you order.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-9">
             <button type="button" onClick={drawCard} className="ej-btn ej-btn-bone">
