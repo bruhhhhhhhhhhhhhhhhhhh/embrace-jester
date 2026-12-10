@@ -43,7 +43,7 @@ const Login = () => {
     <div className="min-h-screen bg-background">
       <NotificationBar />
       <Header />
-      <main className="container mx-auto px-4 py-12">
+      <main id="main" className="container mx-auto px-4 py-12">
         <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="relative overflow-hidden rounded-2xl border bg-card p-8">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(250,204,21,0.14),_transparent_70%)]" />

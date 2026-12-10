@@ -71,7 +71,7 @@ const ConversionQA = () => {
     <div className="min-h-screen bg-background">
       <NotificationBar />
       <Header />
-      <main className="container mx-auto px-4 py-12">
+      <main id="main" className="container mx-auto px-4 py-12">
         <section className="rounded-2xl border bg-card p-6 md:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>

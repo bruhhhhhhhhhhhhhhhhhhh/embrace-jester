@@ -343,10 +343,10 @@ const mapInventory = (file: InventoryFile | null): Product[] => {
         ? {
             blueprintId:
               primary.printify?.blueprintId ??
-              sorted.find(({ mapped }) => mapped.printify?.blueprintId)?.printify?.blueprintId,
+              sorted.find(({ mapped }) => mapped.printify?.blueprintId)?.mapped.printify?.blueprintId,
             printProviderId:
               primary.printify?.printProviderId ??
-              sorted.find(({ mapped }) => mapped.printify?.printProviderId)?.printify
+              sorted.find(({ mapped }) => mapped.printify?.printProviderId)?.mapped.printify
                 ?.printProviderId,
             variants: mergedVariants.size
               ? Array.from(mergedVariants.values())

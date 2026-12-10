@@ -47,7 +47,7 @@ const App = () => {
         <CatalogProvider>
           <TooltipProvider>
             <Toaster />
-            <Sonner />
+            <Sonner position="top-center" theme="dark" />
             <BrowserRouter>
               <AnalyticsLifecycle />
               <Suspense fallback={<RouteLoader />}>

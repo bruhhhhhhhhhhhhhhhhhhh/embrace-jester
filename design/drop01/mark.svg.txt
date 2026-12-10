@@ -1,0 +1,9 @@
+<symbol id="mk" viewBox="-14 -6 228 206">
+ <path d="M58 130 C50 76 22 54 2 74 C26 68 50 88 86 130 Z" fill="currentColor"/>
+ <path d="M142 130 C150 76 178 54 198 74 C174 68 150 88 114 130 Z" fill="currentColor"/>
+ <path d="M74 130 C74 80 84 40 100 10 C116 40 126 80 126 130 Z" fill="currentColor"/>
+ <circle cx="2" cy="76" r="11" fill="var(--acc)"/><circle cx="100" cy="8" r="11" fill="var(--acc)"/><circle cx="198" cy="76" r="11" fill="var(--acc)"/>
+ <rect x="40" y="128" width="120" height="24" fill="currentColor"/>
+ <path d="M60 140 l8 -8 8 8 -8 8z M92 140 l8 -8 8 8 -8 8z M124 140 l8 -8 8 8 -8 8z" fill="var(--bg)"/>
+ <path d="M40 152 L52 180 L64 158 L76 188 L88 158 L100 194 L112 158 L124 188 L136 158 L148 180 L160 152Z" fill="currentColor"/>
+</symbol>

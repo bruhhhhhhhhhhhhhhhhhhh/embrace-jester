@@ -11,17 +11,14 @@ type StaticPageLayoutProps = {
 };
 
 const StaticPageLayout = ({ eyebrow, title, description, children }: StaticPageLayoutProps) => (
-  <div className="min-h-screen bg-background">
+  <div className="min-h-screen bg-ej-black">
     <NotificationBar />
     <Header />
-    <main className="container mx-auto px-4 py-12">
-      <section className="border border-border bg-card p-6 shadow-sm md:p-8">
-        <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">{eyebrow}</p>
-        <h1 className="mt-3 font-heading text-3xl font-bold tracking-[0.06em] text-foreground">{title}</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">{description}</p>
-      </section>
-
-      <section className="mt-8 border border-border bg-card p-6 shadow-sm md:p-8">{children}</section>
+    <main id="main" className="mx-auto max-w-3xl px-5 pb-20 pt-10 lg:pt-16">
+      <p className="label text-ej-mute">{eyebrow}</p>
+      <h1 className="mt-3 text-[32px] font-extrabold leading-tight text-ej-bone font-wide lg:text-[44px]">{title}</h1>
+      <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-ej-mute">{description}</p>
+      <div className="mt-10 border-t border-ej-line pt-8 [&_a]:underline-offset-2">{children}</div>
     </main>
     <Footer />
   </div>

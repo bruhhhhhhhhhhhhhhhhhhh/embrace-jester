@@ -331,7 +331,7 @@ const StripeWebhookQA = () => {
     <div className="min-h-screen bg-background">
       <NotificationBar />
       <Header />
-      <main className="container mx-auto space-y-8 px-4 py-12">
+      <main id="main" className="container mx-auto space-y-8 px-4 py-12">
         <section className="rounded-2xl border bg-card p-6 md:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>

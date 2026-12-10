@@ -1,16 +1,18 @@
 import { useMemo, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { Link, NavLink, useParams } from "react-router-dom";
 import NotificationBar from "@/components/NotificationBar";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
 import { useCatalog } from "@/components/catalog/catalog";
 import CatalogStatus from "@/components/catalog/CatalogStatus";
-import { getNewProductWindowDays, isNewProduct, toTimestamp } from "@/lib/productFreshness";
+import { isNewProduct, toTimestamp } from "@/lib/productFreshness";
+import { CARD_RANKS } from "@/lib/shop";
+import { cn } from "@/lib/utils";
 
 const CATEGORY_LABELS: Record<string, string> = {
-  all: "All Items",
-  new: "All Products",
+  all: "The Deck",
+  new: "New",
   hoodies: "Hoodies",
   tees: "Tees",
   bottoms: "Bottoms",
@@ -18,215 +20,132 @@ const CATEGORY_LABELS: Record<string, string> = {
   accessories: "Accessories",
 };
 
-const CATEGORY_KEYWORDS: Record<string, string[]> = {
-  hoodies: ["hoodie"],
-  tees: ["tee"],
-  bottoms: ["pants", "short", "cargo", "bottom"],
-  outerwear: ["jacket", "outer"],
-  accessories: ["cap", "hat", "accessory"],
-};
-
-const SHOP_TABS: Array<{ key: string; label: string; href: string }> = [
-  { key: "all", label: "All", href: "/shop" },
-  { key: "hoodies", label: "Hoodies", href: "/shop/hoodies" },
-  { key: "tees", label: "Tees", href: "/shop/tees" },
-  { key: "bottoms", label: "Bottoms", href: "/shop/bottoms" },
-  { key: "outerwear", label: "Outerwear", href: "/shop/outerwear" },
-  { key: "accessories", label: "Accessories", href: "/shop/accessories" },
-];
+type SortKey = "featured" | "newest" | "price-asc" | "price-desc";
 
 const Shop = () => {
   const params = useParams();
   const category = (params.category ?? "all").toLowerCase();
-  const { products } = useCatalog();
-  const [sort, setSort] = useState<"best-selling" | "newest" | "price-asc" | "price-desc">(
-    "best-selling"
-  );
-  const newestFirst = useMemo(
-    () => [...products].sort((a, b) => toTimestamp(b.createdAt) - toTimestamp(a.createdAt)),
+  const { products, loading } = useCatalog();
+  const [sort, setSort] = useState<SortKey>("featured");
+
+  // Only the real catalogue; the static fallback list has placeholder prices.
+  const catalogue = useMemo(
+    () => products.filter((product) => product.source === "printify" && product.status !== "draft"),
     [products]
   );
 
-  const filtered = useMemo(() => {
-    if (category === "all") return products;
-    if (category === "new") {
-      if (!newestFirst.length) return [];
-      const recent = newestFirst.filter((product) => isNewProduct(product.createdAt));
-      if (recent.length) return recent.slice(0, 8);
-      return newestFirst.slice(0, 6);
-    }
-    const hasCategory = products.some((p) => p.category);
-    if (hasCategory) {
-      return products.filter((p) => p.category === category);
-    }
-    const keywords = CATEGORY_KEYWORDS[category] ?? [category];
-    return products.filter((p) =>
-      keywords.some((keyword) => p.name.toLowerCase().includes(keyword))
-    );
-  }, [category, newestFirst, products]);
+  const categories = useMemo(() => {
+    const present = new Set(catalogue.map((product) => product.category).filter(Boolean) as string[]);
+    return ["all", ...Object.keys(CATEGORY_LABELS).filter((key) => present.has(key))];
+  }, [catalogue]);
+
+  const shown = useMemo(() => {
+    const filtered =
+      category === "all"
+        ? catalogue
+        : category === "new"
+          ? catalogue.filter((product) => isNewProduct(product.createdAt))
+          : catalogue.filter((product) => product.category === category);
+    const next = [...filtered];
+    if (sort === "newest") next.sort((a, b) => toTimestamp(b.createdAt) - toTimestamp(a.createdAt));
+    if (sort === "price-asc") next.sort((a, b) => a.price - b.price);
+    if (sort === "price-desc") next.sort((a, b) => b.price - a.price);
+    return next;
+  }, [catalogue, category, sort]);
 
   const label = CATEGORY_LABELS[category] ?? "Shop";
-  const sortedProducts = useMemo(() => {
-    const next = [...filtered];
-    if (sort === "newest") {
-      next.sort((a, b) => toTimestamp(b.createdAt) - toTimestamp(a.createdAt));
-      return next;
-    }
-    if (sort === "price-asc") {
-      next.sort((a, b) => a.price - b.price);
-      return next;
-    }
-    if (sort === "price-desc") {
-      next.sort((a, b) => b.price - a.price);
-      return next;
-    }
-    if (sort === "best-selling") {
-      next.sort((a, b) => b.viewers - a.viewers);
-      return next;
-    }
-    return next.sort((a, b) => b.viewers - a.viewers);
-  }, [filtered, sort]);
-  const sortLabel =
-    sort === "best-selling"
-      ? "Best-selling"
-      : sort === "newest"
-        ? "Newest"
-        : sort === "price-asc"
-          ? "Price low-high"
-          : "Price high-low";
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-ej-black">
       <NotificationBar />
       <Header />
-      <main className="container mx-auto px-4 py-12">
-        <section className="rounded-xl border border-border/70 bg-card px-5 py-5">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
-                Court Rack
-              </p>
-              <div className="mt-2 flex items-start gap-4">
-                <div className="mt-1 h-12 w-[3px] rounded-full bg-foreground/80" />
-                <div>
-                  <h1 className="font-heading text-3xl font-bold uppercase tracking-tight">{label}</h1>
-                  <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                    Browse current pieces and sort by release cadence or pricing.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="text-left md:text-right">
-              <p className="font-mono text-xs uppercase tracking-[0.22em] text-foreground">
-                {sortedProducts.length} products
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {category === "new"
-                  ? `Added in the last ${getNewProductWindowDays()} days`
-                  : "In stock"}{" "}
-                | {sortLabel}
-              </p>
+      <main id="main" className="mx-auto max-w-7xl px-5 pb-20 pt-8 lg:px-8 lg:pt-12">
+        <p className="label text-ej-mute">Shop</p>
+        <h1 className="mt-2 font-display text-[52px] font-normal normal-case leading-none tracking-normal text-ej-bone lg:text-[80px]">
+          {label}
+        </h1>
+        <p className="mt-3 max-w-md text-[15px] leading-relaxed text-ej-mute">
+          Heavyweight blanks, printed to order. Free US shipping over $100.
+        </p>
+
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-y border-ej-line py-3">
+          <nav aria-label="Categories">
+            <ul className="flex flex-wrap gap-2">
+              {categories.map((key) => (
+                <li key={key}>
+                  <NavLink
+                    to={key === "all" ? "/shop" : `/shop/${key}`}
+                    end
+                    className={({ isActive }) =>
+                      cn(
+                        "label inline-flex h-10 items-center border px-4 text-[12px] transition-colors",
+                        isActive
+                          ? "border-ej-bone bg-ej-bone text-ej-black"
+                          : "border-ej-line text-ej-bone hover:border-ej-bone/60"
+                      )
+                    }
+                  >
+                    {key === "all" ? "All" : CATEGORY_LABELS[key]}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="flex items-center gap-3">
+            <label htmlFor="shop-sort" className="text-[14px] text-ej-mute">
+              Sort
+            </label>
+            <select
+              id="shop-sort"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as SortKey)}
+              className="h-10 border border-ej-field bg-ej-black px-3 text-[14px] text-ej-bone focus:border-ej-bone"
+            >
+              <option value="featured">Featured</option>
+              <option value="newest">Newest</option>
+              <option value="price-asc">Price: low to high</option>
+              <option value="price-desc">Price: high to low</option>
+            </select>
+          </div>
+        </div>
+
+        <CatalogStatus className="mt-6" />
+        <p className="sr-only" role="status">
+          {loading && !shown.length ? "Loading products" : `${shown.length} products`}
+        </p>
+
+        <h2 className="sr-only">Products</h2>
+        {shown.length ? (
+          <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
+            {shown.map((product, index) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                rank={CARD_RANKS[index % CARD_RANKS.length]}
+                priority={index < 4}
+              />
+            ))}
+          </div>
+        ) : loading ? (
+          <div className="mt-8 grid grid-cols-2 gap-x-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6" aria-hidden="true">
+            {[0, 1].map((key) => (
+              <div key={key} className="aspect-[4/5] animate-pulse border border-ej-line bg-ej-card" />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-10 border border-ej-line bg-ej-card px-6 py-14 text-center">
+            <h2 className="text-[20px] font-bold normal-case tracking-normal text-ej-bone">Nothing in this suit yet.</h2>
+            <p className="mt-2 text-[15px] text-ej-mute">Drop 01 is on the way. Get the alert, or see the rest of the deck.</p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link to="/shop" className="label inline-flex h-12 items-center bg-ej-bone px-6 text-ej-black">
+                See all
+              </Link>
+              <Link to="/#drop-01" className="label inline-flex h-12 items-center border border-ej-bone px-6 text-ej-bone">
+                Drop 01 alerts
+              </Link>
             </div>
           </div>
-        </section>
-
-        <div className="mt-8 grid gap-8 lg:grid-cols-[240px_1fr]">
-          <aside className="space-y-4 lg:sticky lg:top-[118px] lg:self-start">
-            <div className="rounded-xl border border-border/70 bg-card p-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                Browse
-              </p>
-              <nav className="mt-3 grid gap-2">
-                {SHOP_TABS.map((tab) => {
-                  const active = tab.key === category || (tab.key === "all" && category === "all");
-                  return (
-                    <Link
-                      key={tab.key}
-                      to={tab.href}
-                      className={
-                        active
-                          ? "rounded-md border border-foreground bg-foreground px-3 py-2 text-[10px] font-mono uppercase tracking-[0.22em] text-background"
-                          : "rounded-md border border-border/70 px-3 py-2 text-[10px] font-mono uppercase tracking-[0.22em] text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
-                      }
-                    >
-                      {tab.label}
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
-
-            <div className="rounded-xl border border-border/70 bg-card p-4">
-              <label className="flex items-center justify-between gap-3 text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
-                Sort
-                <select
-                  className="min-w-[140px] rounded-md border border-border/70 bg-background px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-foreground focus:outline-none"
-                  value={sort}
-                  onChange={(event) =>
-                    setSort(event.target.value as "best-selling" | "newest" | "price-asc" | "price-desc")
-                  }
-                >
-                  <option value="best-selling">Best-selling</option>
-                  <option value="newest">Newest</option>
-                  <option value="price-asc">Price: low-high</option>
-                  <option value="price-desc">Price: high-low</option>
-                </select>
-              </label>
-            </div>
-
-            <div className="rounded-xl border border-border/70 bg-card p-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                Thread Summary
-              </p>
-              <p className="mt-2 text-xs font-mono uppercase tracking-[0.16em] text-foreground">
-                Active: {label}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">Sort: {sortLabel}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Showing {sortedProducts.length} products
-              </p>
-            </div>
-          </aside>
-
-          <section>
-            <CatalogStatus className="mb-8" />
-            <div className="mb-6 flex items-center gap-4">
-              <h2 className="font-heading text-2xl font-bold uppercase tracking-tight text-foreground">
-                {label}
-              </h2>
-              <div className="h-px flex-1 bg-border" />
-                <span className="font-mono text-xs text-muted-foreground">
-                  {sortedProducts.length} items
-                </span>
-            </div>
-
-            {sortedProducts.length ? (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                {sortedProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-2xl border bg-card p-10 text-center">
-                <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                  No items found
-                </p>
-                <h3 className="mt-3 font-heading text-2xl font-bold uppercase">
-                  Out of Stock
-                </h3>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Try another category or check back after the next drop.
-                </p>
-                <Link
-                  to="/shop"
-                  className="mt-6 inline-flex items-center justify-center rounded-lg border border-foreground bg-foreground px-5 py-3 font-mono text-xs font-bold uppercase tracking-widest text-background transition-colors hover:bg-transparent hover:text-foreground"
-                >
-                  View All Items
-                </Link>
-              </div>
-            )}
-          </section>
-        </div>
+        )}
       </main>
       <Footer />
     </div>
