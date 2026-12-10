@@ -1,0 +1,131 @@
+{
+ "id": "f2-04",
+ "vid": "f2-04",
+ "cell": {
+  "format": "confession",
+  "voice": "dialogue",
+  "jester": "yes",
+  "product": 1
+ },
+ "title": "i have a confession",
+ "premise": "Deadpan confession in a living room: the jester admits he has never measured his canthal tilt. Kevin is horrified, the rater asks how he lives.",
+ "jokeOn": "measuring your face as a lifestyle",
+ "sendTo": "the friend who knows his canthal tilt to the degree",
+ "payoff": "Rater: 'how do you live?' Jester: 'outside.' Maya smirks.",
+ "shirt": {
+  "design": "JESTER ATHLETICS tee: 'JESTER ATHLETICS' in a small varsity arc over the crest on the left chest, and under the crest one small lower-case line: 'morale dept.'; nothing on the back",
+  "shown": "worn"
+ },
+ "seconds": 9,
+ "beats": [
+  {
+   "who": "jester",
+   "say": "i have to confess something.",
+   "expr": "neutral",
+   "close": true,
+   "dur": 1.8,
+   "show": "Close on the jester, deadpan, the room quiet.",
+   "t": 0
+  },
+  {
+   "who": "jester",
+   "say": "i've never measured my canthal tilt.",
+   "expr": "neutral",
+   "close": true,
+   "dur": 2.2,
+   "show": "Still close on the jester, dead serious.",
+   "t": 1.8
+  },
+  {
+   "who": "kevin",
+   "dur": 1.0,
+   "expr": "shock",
+   "close": true,
+   "show": "Close on Kevin, horrified.",
+   "t": 4.0
+  },
+  {
+   "who": "rater",
+   "say": "how do you live?",
+   "expr": "shock",
+   "dur": 1.5,
+   "show": "The rater, board lowered, genuinely asking.",
+   "t": 5.0
+  },
+  {
+   "who": "jester",
+   "say": "outside.",
+   "expr": "calm",
+   "close": true,
+   "dur": 1.2,
+   "show": "Close on the jester, calm.",
+   "t": 6.5
+  },
+  {
+   "who": "maya",
+   "dur": 1.0,
+   "expr": "smug",
+   "close": true,
+   "show": "Close on Maya, smirking at the jester.",
+   "t": 7.7
+  }
+ ],
+ "skit": {
+  "cast": [
+   "jester",
+   "kevin",
+   "rater",
+   "maya"
+  ],
+  "set": "living room house party",
+  "lines": [
+   {
+    "who": "jester",
+    "text": "i have to confess something.",
+    "expr": "neutral",
+    "close": true
+   },
+   {
+    "who": "jester",
+    "text": "i've never measured my canthal tilt.",
+    "expr": "neutral",
+    "close": true
+   },
+   {
+    "who": "rater",
+    "text": "how do you live?",
+    "expr": "shock",
+    "close": false
+   },
+   {
+    "who": "jester",
+    "text": "outside.",
+    "expr": "calm",
+    "close": true
+   }
+  ]
+ },
+ "endcard": {
+  "words": "live outside.",
+  "keyword": "JESTER"
+ },
+ "captions": {
+  "tiktok": "never measured it. never will.",
+  "instagram": "live outside."
+ },
+ "hashtags": {
+  "tiktok": [
+   "#ps2",
+   "#skit",
+   "#comedy",
+   "#fyp"
+  ],
+  "instagram": [
+   "#ps2",
+   "#skit",
+   "#comedy",
+   "#streetwear"
+  ]
+ },
+ "notes": "Deadpan confession with a reversal. Nobody mocked for looks; the joke is the measuring."
+}

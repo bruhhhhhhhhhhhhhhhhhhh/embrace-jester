@@ -1,0 +1,135 @@
+{
+ "id": "f2-02",
+ "vid": "f2-02",
+ "cell": {
+  "format": "calm-hero",
+  "voice": "dialogue",
+  "jester": "yes",
+  "product": 1
+ },
+ "title": "does anyone know the bouncer?!",
+ "premise": "An hour in line outside a club. Kevin panics, the rater cites door theory. The jester walks up and the bouncer waves him in. Kevin asks how.",
+ "jokeOn": "door theory vs simply being the guy who brought ice",
+ "sendTo": "the friend with a theory for every line he is stuck in",
+ "payoff": "Kevin: 'how?' The jester, already past the velvet line: 'i brought ice.'",
+ "shirt": {
+  "design": "JESTER ATHLETICS tee: 'JESTER ATHLETICS' in a small varsity arc over the crest on the left chest, and under the crest one small lower-case line: 'morale dept.'; nothing on the back",
+  "shown": "worn"
+ },
+ "seconds": 10,
+ "beats": [
+  {
+   "who": "kevin",
+   "say": "does anyone know the bouncer?!",
+   "expr": "shock",
+   "close": true,
+   "dur": 1.7,
+   "show": "Close on Kevin in the line, panicking, an hour in.",
+   "t": 0
+  },
+  {
+   "who": "rater",
+   "say": "door theory. under a six, you wait.",
+   "expr": "neutral",
+   "dur": 2.2,
+   "show": "The rater, arms crossed, citing his theory.",
+   "t": 1.7
+  },
+  {
+   "who": "jester",
+   "dur": 2.4,
+   "show": "Slow motion, full body: the jester walks past the whole line toward the door with two bags of ice and a speaker, unbothered.",
+   "t": 3.9
+  },
+  {
+   "who": "bouncer",
+   "say": "jester. go in.",
+   "expr": "calm",
+   "dur": 1.4,
+   "show": "The bouncer unhooks the velvet line without looking at his list.",
+   "t": 6.3
+  },
+  {
+   "who": "kevin",
+   "say": "how?",
+   "expr": "shock",
+   "close": true,
+   "dur": 1.0,
+   "show": "Close on Kevin, stunned.",
+   "t": 7.7
+  },
+  {
+   "who": "jester",
+   "say": "i brought ice.",
+   "expr": "calm",
+   "close": true,
+   "dur": 1.4,
+   "show": "Close on the jester, calm. Close on the chest crest.",
+   "t": 8.7
+  }
+ ],
+ "skit": {
+  "cast": [
+   "kevin",
+   "rater",
+   "bouncer",
+   "jester"
+  ],
+  "set": "club line outside at night, velvet line at the door",
+  "lines": [
+   {
+    "who": "kevin",
+    "text": "does anyone know the bouncer?!",
+    "expr": "shock",
+    "close": true
+   },
+   {
+    "who": "rater",
+    "text": "door theory. under a six, you wait.",
+    "expr": "neutral",
+    "close": false
+   },
+   {
+    "who": "bouncer",
+    "text": "jester. go in.",
+    "expr": "calm",
+    "close": false
+   },
+   {
+    "who": "kevin",
+    "text": "how?",
+    "expr": "shock",
+    "close": true
+   },
+   {
+    "who": "jester",
+    "text": "i brought ice.",
+    "expr": "calm",
+    "close": true
+   }
+  ]
+ },
+ "endcard": {
+  "words": "bring ice, not stats.",
+  "keyword": "JESTER"
+ },
+ "captions": {
+  "tiktok": "door theory has never carried a bag of ice.",
+  "instagram": "bring ice, not stats."
+ },
+ "hashtags": {
+  "tiktok": [
+   "#ps2",
+   "#skit",
+   "#comedy",
+   "#fyp"
+  ],
+  "instagram": [
+   "#ps2",
+   "#skit",
+   "#comedy",
+   "#streetwear"
+  ]
+ },
+ "notes": "Calm hero skit. 'velvet line' not the other word. Bouncer cast as before; nobody mocked for looks."
+}

@@ -1,0 +1,135 @@
+{
+ "id": "f2-01",
+ "vid": "f2-01",
+ "cell": {
+  "format": "calm-hero",
+  "voice": "dialogue",
+  "jester": "yes",
+  "product": 1
+ },
+ "title": "is anyone here a DJ?!",
+ "premise": "House party, the music dies. Maya panics; Kevin offers his eyes, the rater offers a number. The jester walks in with a speaker and two bags of ice and says one word.",
+ "jokeOn": "everyone answering an emergency with their stats",
+ "sendTo": "the friend who answers every question with his height",
+ "payoff": "the jester sets the speaker down: 'relax.' Chad, already nodding: 'he's him.'",
+ "shirt": {
+  "design": "JESTER ATHLETICS tee: 'JESTER ATHLETICS' in a small varsity arc over the crest on the left chest, and under the crest one small lower-case line: 'morale dept.'; nothing on the back",
+  "shown": "worn"
+ },
+ "seconds": 10,
+ "beats": [
+  {
+   "who": "maya",
+   "say": "is anyone here a DJ?!",
+   "expr": "shock",
+   "close": true,
+   "dur": 1.6,
+   "show": "Close on Maya at the dead aux, panicking. The music has just died.",
+   "t": 0
+  },
+  {
+   "who": "kevin",
+   "say": "i have hunter eyes.",
+   "expr": "smug",
+   "dur": 1.6,
+   "show": "Kevin steps up, chin raised, completely sure this helps.",
+   "t": 1.6
+  },
+  {
+   "who": "rater",
+   "say": "statistically, a DJ is a six.",
+   "expr": "neutral",
+   "dur": 2.0,
+   "show": "The rater holds up his board.",
+   "t": 3.2
+  },
+  {
+   "who": "jester",
+   "dur": 2.4,
+   "show": "Slow motion, full body: the jester walks in through the door with a speaker in one hand and two bags of ice in the other, unbothered.",
+   "t": 5.2
+  },
+  {
+   "who": "jester",
+   "say": "relax.",
+   "expr": "calm",
+   "close": true,
+   "dur": 1.2,
+   "show": "Close on the jester, calm. Close on the chest crest.",
+   "t": 7.6
+  },
+  {
+   "who": "chad",
+   "say": "he's him.",
+   "expr": "smug",
+   "dur": 1.2,
+   "show": "Chad, already nodding at the jester.",
+   "t": 8.8
+  }
+ ],
+ "skit": {
+  "cast": [
+   "maya",
+   "kevin",
+   "rater",
+   "jester",
+   "chad"
+  ],
+  "set": "house party living room at night, music just cut out",
+  "lines": [
+   {
+    "who": "maya",
+    "text": "is anyone here a DJ?!",
+    "expr": "shock",
+    "close": true
+   },
+   {
+    "who": "kevin",
+    "text": "i have hunter eyes.",
+    "expr": "smug",
+    "close": false
+   },
+   {
+    "who": "rater",
+    "text": "statistically, a DJ is a six.",
+    "expr": "neutral",
+    "close": false
+   },
+   {
+    "who": "jester",
+    "text": "relax.",
+    "expr": "calm",
+    "close": true
+   },
+   {
+    "who": "chad",
+    "text": "he's him.",
+    "expr": "smug",
+    "close": false
+   }
+  ]
+ },
+ "endcard": {
+  "words": "be the guy with the speaker.",
+  "keyword": "JESTER"
+ },
+ "captions": {
+  "tiktok": "hunter eyes have never once fixed the aux.",
+  "instagram": "be the guy with the speaker."
+ },
+ "hashtags": {
+  "tiktok": [
+   "#ps2",
+   "#skit",
+   "#comedy",
+   "#fyp"
+  ],
+  "instagram": [
+   "#ps2",
+   "#skit",
+   "#comedy",
+   "#streetwear"
+  ]
+ },
+ "notes": "Calm hero skit (panic hook in the first second, calm hero fixes it, freeze-frame end card with comment keyword). Kevin and the rater are not mocked for looks; the joke is offering stats in an emergency."
+}

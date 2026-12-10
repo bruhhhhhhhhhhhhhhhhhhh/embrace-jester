@@ -1,0 +1,95 @@
+{
+ "id": "f2-03",
+ "vid": "f2-03",
+ "cell": {
+  "format": "literally-me",
+  "voice": "dialogue",
+  "jester": "yes",
+  "product": 1
+ },
+ "title": "she said she likes funny guys",
+ "premise": "A 'literally me' edit: the jester walks in slow motion while captions set up the bit; cut to Chad and the rater in shock; back to the jester, calm.",
+ "jokeOn": "the looksmax room finding out funny is a stat",
+ "sendTo": "the friend who has been mewing for three years",
+ "payoff": "'me:' over the jester, calm, the crest on his chest.",
+ "shirt": {
+  "design": "JESTER ATHLETICS tee: 'JESTER ATHLETICS' in a small varsity arc over the crest on the left chest, and under the crest one small lower-case line: 'morale dept.'; nothing on the back",
+  "shown": "worn"
+ },
+ "seconds": 8,
+ "beats": [
+  {
+   "who": "jester",
+   "dur": 3.0,
+   "show": "Slow motion, full body: the jester walks toward camera down the night street, unbothered.",
+   "text": "she said she likes funny guys",
+   "t": 0
+  },
+  {
+   "who": "chad",
+   "dur": 1.1,
+   "expr": "shock",
+   "close": true,
+   "show": "Close on Chad, shocked.",
+   "text": "chad:",
+   "t": 3.0
+  },
+  {
+   "who": "rater",
+   "dur": 1.1,
+   "expr": "shock",
+   "close": true,
+   "show": "Close on the rater, shocked.",
+   "text": "the rater:",
+   "t": 4.1
+  },
+  {
+   "who": "jester",
+   "dur": 1.2,
+   "show": "Close on the chest crest.",
+   "text": "me:",
+   "t": 5.2
+  },
+  {
+   "who": "jester",
+   "dur": 1.6,
+   "expr": "smug",
+   "close": true,
+   "show": "Close on the jester, calm, a small smirk.",
+   "text": "me:",
+   "t": 6.4
+  }
+ ],
+ "skit": {
+  "cast": [
+   "jester",
+   "chad",
+   "rater"
+  ],
+  "set": "street at night outside a club",
+  "lines": []
+ },
+ "endcard": {
+  "words": "funny is a frame.",
+  "keyword": "JESTER"
+ },
+ "captions": {
+  "tiktok": "been mogging with jokes this whole time.",
+  "instagram": "funny is a frame."
+ },
+ "hashtags": {
+  "tiktok": [
+   "#ps2",
+   "#skit",
+   "#comedy",
+   "#fyp"
+  ],
+  "instagram": [
+   "#ps2",
+   "#skit",
+   "#comedy",
+   "#streetwear"
+  ]
+ },
+ "notes": "No voices: on-screen words only; a phonk song is added in the app at posting. Positive about women (she likes funny guys); nobody mocked."
+}

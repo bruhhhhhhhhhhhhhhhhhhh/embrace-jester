@@ -250,19 +250,17 @@ if spec.get('jester_hat'):
     # band
     band = tube('HatBand', [c0 + V(((rx + 0.024) * math.cos(t), (ry + 0.026) * math.sin(t), -0.003)) for t in [i * math.pi / 6 for i in range(12)]], [0.011] * 12, red)
     band.data.splines[0].use_cyclic_u = True
-    # horns: start on the crown, rise, then flop out and down, tapering to a point
-    tip_r = 0.006
-    side = [V((0, 0.0, 0.0)), V((0.06, 0.0, 0.09)), V((0.15, 0.01, 0.13)), V((0.215, 0.015, 0.07)), V((0.235, 0.02, 0.0))]
-    mid = [V((0, 0.0, 0.0)), V((0.0, 0.03, 0.1)), V((0.0, 0.09, 0.16)), V((0.0, 0.15, 0.13)), V((0.0, 0.18, 0.06))]
-    radii = [0.042, 0.034, 0.022, 0.012, tip_r]
-    base = c0 + V((0, 0, 0.055))
-    horns = [(side, 1, black), (side, -1, black), (mid, 1, red)]
-    for pts, sx, mat in horns:
-        p = [base + V((q.x * sx + (0.035 * sx if q is not pts[0] and pts is side else 0), q.y, q.z)) for q in pts]
-        if pts is side:
-            p[0] = base + V((0.03 * sx, 0, -0.01))
+    # points: the classic fool's cap. Each point is wide where it leaves the head (a third of the cap), rises a little,
+    # then flops OUT and DOWN past the ears with a bell on the tip, red and black alternating. Thin upright horns read
+    # as bunny ears or a devil helmet (judges, round 5), so the points are fat, soft and drooping.
+    base = c0 + V((0, 0, 0.035))
+    side = [V((0.05, 0.0, 0.0)), V((0.12, 0.0, 0.07)), V((0.21, 0.005, 0.06)), V((0.27, 0.01, -0.03)), V((0.285, 0.012, -0.11))]
+    back = [V((0.0, 0.05, 0.0)), V((0.0, 0.12, 0.08)), V((0.0, 0.2, 0.05)), V((0.0, 0.25, -0.04)), V((0.0, 0.265, -0.12))]
+    radii = [0.068, 0.055, 0.036, 0.018, 0.007]
+    for pts, sx, mat in ((side, 1, red), (side, -1, black), (back, 1, red)):
+        p = [base + V((q.x * sx, q.y, q.z)) for q in pts]
         tube('Horn', p, radii, mat)
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.017, location=p[-1] + V((0, 0, -0.015)))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.022, location=p[-1] + V((0, 0, -0.018)))
         bell = bpy.context.object; bell.data.materials.append(gold); bpy.ops.object.shade_smooth()
 
 if spec.get('prop') == 'chart':

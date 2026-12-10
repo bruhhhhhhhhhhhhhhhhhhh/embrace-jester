@@ -143,10 +143,21 @@ for p in job.get('props', []):
         bi = ice.node_tree.nodes['Principled BSDF']
         if 'Transmission Weight' in bi.inputs:
             bi.inputs['Transmission Weight'].default_value = 0.3
-        for dxb, dyb in ((0.0, 0.0), (-0.09 * sg, 0.07)):  # two bags of ice, knotted together
-            bag = add('uv_sphere', (ix + dxb, yy + dyb, 0.63), (0.11, 0.075, 0.15), ice); bpy.ops.object.shade_smooth(); made.append(bag)
+        # two bags of ice that read as ICE at a glance: a squarish clear bag, cubes showing, a big blue 'ICE' label
+        cube_m = mat('icecube', (0.9, 0.95, 1.0), 0.15)
+        for dxb, dyb in ((0.0, 0.0), (-0.09 * sg, 0.07)):
+            bag = add('cube', (ix + dxb, yy + dyb, 0.62), (0.1, 0.065, 0.14), ice)
+            bv = bag.modifiers.new('soft', 'BEVEL'); bv.width = 0.035; bv.segments = 3
+            made.append(bag)
+            for k3 in range(6):
+                made.append(add('cube', (ix + dxb + 0.05 * ((k3 % 3) - 1), yy + dyb - 0.062, 0.52 + 0.05 * (k3 // 3)), (0.022, 0.006, 0.022), cube_m,
+                                rotation=(0, 0.3 * k3, 0)))
         made.append(add('cylinder', (ix, yy, 0.79), (0.02, 0.02, 0.03), mat('knot', (0.75, 0.85, 1.0), 0.2)))
-        made.append(add('cube', (ix, yy - 0.081, 0.6), (0.06, 0.002, 0.03), mat('label', (0.1, 0.35, 0.85), 0.4)))
+        made.append(add('cube', (ix, yy - 0.068, 0.68), (0.085, 0.003, 0.045), mat('label', (0.05, 0.25, 0.85), 0.4)))
+        tc = bpy.data.curves.new('icetext', 'FONT'); tc.body = 'ICE'; tc.align_x = 'CENTER'; tc.align_y = 'CENTER'; tc.size = 0.07
+        to = bpy.data.objects.new('icetext', tc); sc.collection.objects.link(to)
+        to.location = (ix, yy - 0.0725, 0.678); to.rotation_euler = (math.pi / 2, 0, 0)
+        tc.materials.append(mat('icetextm', (1, 1, 1), 0.4)); made.append(to)
         if rig and 'lowerarm_l' in rig.pose.bones:
             for hx_, bone in ((sx, 'lowerarm_l' if sx > 0 else 'lowerarm_r'), (ix, 'lowerarm_l' if ix > 0 else 'lowerarm_r')):
                 tgt = bpy.data.objects.new('carry_' + bone, None); sc.collection.objects.link(tgt); tgt.location = (hx_, yy, 0.88)
@@ -170,7 +181,7 @@ if kind == 'walk' and rig:
     carried += [o for o in bpy.data.objects if o.name.startswith('carry_')]
     base = {o.name: o.location.copy() for o in carried}
     walk_from, walk_to = V((0.1 * side, 0.9, 0)), V((-0.05 * side, -0.6, 0))
-    steps = 1.8  # per second
+    steps = job.get('steps', 1.8)  # per second
     for f in range(1, F + 1, 2):
         u = (f - 1) / max(1, F - 1)
         ph = (f - 1) / fps * steps * math.pi
@@ -180,12 +191,28 @@ if kind == 'walk' and rig:
         rig.keyframe_insert('rotation_euler', frame=f)
         for o in carried:
             o.location = base[o.name] + off; o.keyframe_insert('location', frame=f)
+    # legs: a real step cycle (thigh swings, knee bends on the swing leg), so a full-body walk reads as walking
+    lw = job.get('leg_swing', 24)
+    for b, ph0 in (('thigh_l', 0.0), ('thigh_r', math.pi)):
+        if b in rig.pose.bones:
+            th = rig.pose.bones[b]; th.rotation_mode = 'XYZ'; tb = th.rotation_euler.copy()
+            ca = rig.pose.bones.get(b.replace('thigh', 'calf'))
+            if ca:
+                ca.rotation_mode = 'XYZ'; cb = ca.rotation_euler.copy()
+            for f in range(1, F + 1):
+                ph = (f - 1) / fps * steps * math.pi + ph0
+                sw = math.radians(lw * math.sin(ph)); ax = job.get('leg_axis', 'x')
+                th.rotation_euler = (tb.x + (sw if ax == 'x' else 0), tb.y + (sw if ax == 'y' else 0), tb.z + (sw if ax == 'z' else 0))
+                th.keyframe_insert('rotation_euler', frame=f)
+                if ca:
+                    bend = max(0.0, math.cos(ph)) * math.radians(lw * 1.6)  # the leg coming forward folds at the knee
+                    ca.rotation_euler = (cb.x + bend, cb.y, cb.z); ca.keyframe_insert('rotation_euler', frame=f)
     for b, sgn in (('upperarm_l', 1), ('upperarm_r', -1)):  # arm swing
         if b in rig.pose.bones and not any(c.type == 'IK' for c in rig.pose.bones[b.replace('upper', 'lower')].constraints):
             pb = rig.pose.bones[b]; pb.rotation_mode = 'XYZ'; base = pb.rotation_euler.copy()
             for f in range(1, F + 1, 3):
                 ph = (f - 1) / fps * steps * math.pi
-                pb.rotation_euler = (base.x + math.radians(9 * sgn * math.sin(ph)), base.y, base.z); pb.keyframe_insert('rotation_euler', frame=f)
+                pb.rotation_euler = (base.x + math.radians(job.get('arm_swing', 16) * sgn * math.sin(ph)), base.y, base.z); pb.keyframe_insert('rotation_euler', frame=f)
 
 if job.get('hide_speaker'):  # a cutaway to an object: nobody in the way
     for o in own:
@@ -254,6 +281,12 @@ if kind == 'chest':
     for d in (0.8, 0.72):
         path.append((aim + V((0.08 * side * d, -d, 0.02)), aim))
     cd.dof.aperture_fstop = 4.0  # the print is the point of this shot: keep all of it sharp
+elif kind == 'walk' and walk_from is not None and job.get('full'):
+    # full body, low and in front, like a game's hero-entrance: he walks at us, feet on the ground
+    for k2, wp in enumerate((walk_from, walk_to)):
+        aim = V((hx + wp.x, hy + wp.y, hz * 0.55))
+        path.append((V((0.3 * side, wp.y - 2.6 + 0.3 * k2, hz * 0.45)), aim))
+    cd.lens = 32; cd.dof.aperture_fstop = 8.0
 elif kind == 'walk' and walk_from is not None:
     cam_at = V((0.9 * side, -2.4, hz - 0.12))
     for wp in (walk_from, walk_to):
@@ -291,7 +324,7 @@ else:
     dist = 0.95 if close else 1.35
     aim = head + V((0, 0, -0.03 if close else -0.12))
     if hat:  # frame the jester hat, horns and bells
-        aim = aim + V((0, 0, 0.05)); dist *= 1.12
+        aim = aim + V((0, 0, 0.08)); dist *= 1.3
     for k2 in (0.0, 0.05):
         dd = dist * (1 - k2)
         path.append((aim + V((0.32 * side * dd, -dd, 0.03)), aim))
@@ -395,6 +428,48 @@ if rig and job.get('speaking') and kind not in ('chest', 'prop') and 'lowerarm_l
                 px, py, pz = poses[k % len(poses)]
                 tgt.location = (hl.x + sx * px, hl.y + py, hl.z + pz); tgt.keyframe_insert('location', frame=round(f))
                 f += fps * rnd.uniform(0.38, 0.55); k += 1
+
+# ---------- ground under full-body shots (the HDRI has no floor to stand on) ----------
+if job.get('floor'):
+    fm = mat('floor', tuple(job.get('floor_rgb', (0.06, 0.06, 0.065))), 0.85)
+    nt_ = fm.node_tree; bs = nt_.nodes['Principled BSDF']
+    nz = nt_.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6.0
+    rp = nt_.nodes.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].color = (*job.get('floor_rgb', (0.06, 0.06, 0.065)), 1)
+    rp.color_ramp.elements[1].color = tuple(min(1, c * 2.2) for c in job.get('floor_rgb', (0.06, 0.06, 0.065))) + (1,)
+    nt_.links.new(nz.outputs['Fac'], rp.inputs['Fac']); nt_.links.new(rp.outputs['Color'], bs.inputs['Base Color'])
+    add('plane', (0, 0, 0.0), (15, 15, 1), fm)
+
+# ---------- true PS2 look: low-poly meshes, tiny point-sampled textures, no lens blur, distance fog ----------
+# (the viral game-cutscene style is stiff on purpose: a 2004 game, not a film; realistic skin with stiff acting reads as uncanny)
+if job.get('lowpoly'):
+    lp = job['lowpoly']
+    for o in sc.objects:
+        if o.type == 'MESH' and len(o.data.polygons) > 300:
+            m = o.modifiers.new('ps2', 'DECIMATE'); m.decimate_type = 'COLLAPSE'
+            m.ratio = lp.get('ratio', 0.14) if o.name.startswith('Body') else lp.get('ratio_cloth', 0.2)
+            o.data.shade_flat() if lp.get('flat') else None
+    tex = lp.get('tex', 128)
+    for img in bpy.data.images:
+        env = img.name.lower().endswith(('.hdr', '.exr'))
+        keep = any(k in img.name.lower() for k in ('print', 'board', 'crest', 'logo'))  # words must stay readable
+        t2 = lp.get('env', 1024) if env else tex
+        if not keep and img.size[0] > t2 and img.source in ('FILE', 'GENERATED') and img.name not in ('Render Result', 'Viewer Node'):
+            try:
+                img.scale(t2, max(1, int(t2 * img.size[1] / img.size[0])))
+            except Exception:
+                pass
+    for mt in bpy.data.materials:
+        if mt.use_nodes:
+            for nd in mt.node_tree.nodes:
+                if nd.type == 'TEX_IMAGE' and not any(k in (nd.image.name.lower() if nd.image else '') for k in ('print', 'board', 'crest', 'logo')):
+                    nd.interpolation = 'Closest'
+                if nd.type == 'BSDF_PRINCIPLED':
+                    for k, v in (('Specular IOR Level', 0.2), ('Coat Weight', 0.0), ('Subsurface Weight', 0.0)):
+                        if k in nd.inputs:
+                            nd.inputs[k].default_value = v
+    sc.camera.data.dof.use_dof = False
+    if hasattr(sc.eevee, 'use_shadow_jitter_viewport'):
+        pass
 
 # ---------- render ----------
 eng = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items]
