@@ -403,7 +403,8 @@ const pages: PageDefinition[] = [
 
 const homepageFallback = {
   title: legal.brandName,
-  description: 'Legal and support links are available below. Products are made to order and fulfilled through third-party print providers via Printify.',
+  description:
+    'Heavyweight tees for men who rated themselves, then laughed. Printed when you order. Free US shipping over $100.',
 };
 
 const escapeHtml = (value: string) =>
@@ -415,7 +416,7 @@ const escapeHtml = (value: string) =>
     .replace(/'/g, '&#39;');
 
 const anchor = (href: string, label: string) =>
-  `<a href="${href}" style="color:#f3f4f6;text-decoration:underline;text-underline-offset:2px;">${escapeHtml(label)}</a>`;
+  `<a href="${href}" style="color:#efe9df;text-decoration:underline;text-underline-offset:2px;">${escapeHtml(label)}</a>`;
 
 const renderLegalNav = () =>
   `<nav aria-label="Legal links" style="display:flex;flex-wrap:wrap;gap:12px 18px;margin-top:20px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;">${legalLinks
@@ -468,19 +469,17 @@ const renderPageMarkup = (page: PageDefinition) => {
   `;
 };
 
+// Shown for a moment before the app loads (and to crawlers). Same colours as the live hero, so there is no flash.
 const renderHomeFallback = () => `
-  <div style="min-height:100vh;background:#050505;color:#f3f4f6;font-family:ui-sans-serif,system-ui,sans-serif;">
-    <main style="max-width:1040px;margin:0 auto;padding:48px 16px 64px;">
-      <section style="border:1px solid #262626;background:#050505;padding:24px;">
-        <p style="margin:0;color:#a3a3a3;font-size:11px;letter-spacing:0.28em;text-transform:uppercase;">${escapeHtml(legal.brandName)}</p>
-        <h1 style="margin:16px 0 8px;color:#ffffff;font-size:34px;letter-spacing:0.06em;text-transform:uppercase;">${escapeHtml(homepageFallback.title)}</h1>
-        <p style="margin:0;max-width:760px;color:#a3a3a3;line-height:1.7;">${escapeHtml(homepageFallback.description)}</p>
-      </section>
-      <section style="margin-top:20px;border:1px solid #262626;background:#050505;padding:24px;">
-        <h2 style="margin:0 0 10px;font-size:15px;letter-spacing:0.08em;text-transform:uppercase;color:#ffffff;">Legal and Support Links</h2>
-        <p style="margin:10px 0;color:#d4d4d4;line-height:1.7;">These pages are published as directly accessible static routes so their legal and support content remains publicly reachable even before the storefront app hydrates.</p>
-        ${renderLegalNav()}
-      </section>
+  <div style="min-height:100vh;background:#0d0c0b;color:#efe9df;font-family:'EJ Grotesk',system-ui,sans-serif;">
+    <main style="max-width:1040px;margin:0 auto;padding:96px 22px 64px;">
+      <img src="/brand/card-front-560.webp" srcset="/brand/card-front-360.webp 360w, /brand/card-front-560.webp 560w, /brand/card-front-800.webp 800w" sizes="(min-width: 1024px) 430px, 240px" width="560" height="784" alt="" fetchpriority="high" style="display:block;height:min(38svh,330px);width:auto;margin:0 auto 32px;border-radius:14px;" />
+      <p style="margin:0;font-size:14px;color:#b9b2a6;">Embrace Jester</p>
+      <h1 style="margin:10px 0 0;font-family:'EJ Didone',Georgia,serif;font-style:italic;font-weight:800;font-size:48px;line-height:1;letter-spacing:-0.01em;">It’s over. We’re so back.</h1>
+      <p style="margin:16px 0 0;max-width:32ch;font-size:16px;line-height:1.42;color:#b9b2a6;">${escapeHtml(homepageFallback.description)}</p>
+      <nav aria-label="Site" style="display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:40px;font-size:14px;">
+        ${[{ href: '/shop', label: 'Shop' }, ...legalLinks].map((item) => anchor(item.href, item.label)).join('')}
+      </nav>
     </main>
   </div>
 `;

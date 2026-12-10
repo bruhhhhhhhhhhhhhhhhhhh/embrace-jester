@@ -1,54 +1,38 @@
 import { Link } from "react-router-dom";
-import { type FormEvent, useState } from "react";
 import { legal } from "@/config/legal";
-import { apiFetch } from "@/lib/api";
+import DropAlertForm from "@/components/DropAlertForm";
+import Logo from "@/components/brand/Logo";
 
 const SHOP_LINKS = [
-  { label: "All Products", href: "/shop" },
-  { label: "Tees", href: "/shop/tees" },
+  { label: "The deck", to: "/shop" },
+  { label: "Tees", to: "/shop/tees" },
+  { label: "Drop 01: The Court", to: "/#drop-01" },
+  { label: "How it’s made", to: "/#how-its-made" },
+  { label: "About", to: "/about" },
 ];
 
-const INFO_LINKS = [
-  { label: "Size Guide", to: "/size-guide" },
+const HELP_LINKS = [
+  { label: "Size guide", to: "/size-guide" },
   { label: "Shipping", to: "/shipping" },
-  { label: "Returns & Exchanges", to: "/returns" },
+  { label: "Returns", to: "/returns" },
   { label: "FAQ", to: "/faq" },
-  { label: "Accessibility", to: legal.accessibilityPath },
   { label: "Contact", to: "/contact" },
 ];
 
 const LEGAL_LINKS = [
-  { label: "Privacy Policy", to: "/privacy" },
-  { label: "Shipping", to: "/shipping" },
-  { label: "Returns & Exchanges", to: "/returns" },
-  { label: "Your Privacy Choices", to: legal.privacyChoicesPath },
-  { label: "Accessibility", to: legal.accessibilityPath },
-  { label: "Review Policy", to: legal.reviewPolicyPath },
-  { label: "Contact", to: "/contact" },
+  { label: "Privacy", to: "/privacy" },
+  { label: "Your privacy choices", to: legal.privacyChoicesPath },
+  { label: "Cookies", to: "/cookies" },
   { label: "Terms", to: "/terms" },
+  { label: "Accessibility", to: legal.accessibilityPath },
+  { label: "Review policy", to: legal.reviewPolicyPath },
 ];
 
 const SOCIAL_LINKS = [
-  {
-    label: "Twitter / X",
-    platform: "x",
-    href: import.meta.env.VITE_SOCIAL_X_URL || "https://x.com/embracejester",
-  },
-  {
-    label: "Instagram",
-    platform: "instagram",
-    href: import.meta.env.VITE_SOCIAL_INSTAGRAM_URL || "https://instagram.com/embracejester",
-  },
-  {
-    label: "TikTok",
-    platform: "tiktok",
-    href: import.meta.env.VITE_SOCIAL_TIKTOK_URL || "https://tiktok.com/@embracejester",
-  },
-  {
-    label: "Discord",
-    platform: "discord",
-    href: import.meta.env.VITE_SOCIAL_DISCORD_URL || "https://discord.gg/embracejester",
-  },
+  { label: "Instagram", platform: "instagram", href: import.meta.env.VITE_SOCIAL_INSTAGRAM_URL || "https://instagram.com/embracejester" },
+  { label: "TikTok", platform: "tiktok", href: import.meta.env.VITE_SOCIAL_TIKTOK_URL || "https://tiktok.com/@embracejester" },
+  { label: "X", platform: "x", href: import.meta.env.VITE_SOCIAL_X_URL || "https://x.com/embracejester" },
+  { label: "Discord", platform: "discord", href: import.meta.env.VITE_SOCIAL_DISCORD_URL || "https://discord.gg/embracejester" },
 ].filter((entry) => Boolean(entry.href));
 
 const withUtm = (url: string, platform: string) => {
@@ -64,167 +48,82 @@ const withUtm = (url: string, platform: string) => {
   }
 };
 
-const Footer = () => {
-  const [email, setEmail] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [statusMessage, setStatusMessage] = useState("");
+const linkClass = "inline-flex min-h-10 items-center text-[15px] text-ej-bone/85 transition-colors hover:text-ej-bone";
 
-  const handleNewsletterSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const normalized = email.trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(normalized)) {
-      setStatusMessage("Enter a valid email address.");
-      return;
-    }
+const Footer = () => (
+  <footer className="relative overflow-hidden border-t border-white/[0.06] bg-[radial-gradient(80%_60%_at_80%_100%,#1f1a16_0%,#0d0c0b_70%)]">
+    <div className="mx-auto max-w-7xl px-5 pb-10 pt-16 lg:px-8 lg:pt-24">
+      <div className="grid gap-14 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
+        <div>
+          <p className="font-display text-[44px] leading-[0.95] text-ej-bone lg:text-[80px]">
+            Embrace
+            <br />
+            the jester.
+          </p>
+          <p className="mt-5 max-w-md text-[15px] leading-relaxed text-ej-mute">
+            Drops are small and printed to order. The list hears first, then everyone else.
+          </p>
+          <DropAlertForm source="footer" className="mt-6 max-w-md" />
+        </div>
 
-    setIsSubmitting(true);
-    setStatusMessage("");
-    try {
-      const response = await apiFetch<{ ok: boolean; subscribers: number }>(
-        "/api/newsletter/subscribe",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            email: normalized,
-            source: "footer",
-          }),
-        }
-      );
-      setStatusMessage(`Subscribed. ${response.subscribers} active subscribers.`);
-      setEmail("");
-    } catch (error) {
-      setStatusMessage((error as Error).message || "Subscription failed.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <footer className="border-t border-border bg-card">
-      <div className="container mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <h3 className="mb-4 font-heading text-lg font-bold uppercase tracking-[0.08em] text-foreground">
-              {legal.brandName}
-            </h3>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Sinister monochrome streetwear for men building undeniable aesthetic value. Built for
-              harsh contrast and clean silhouettes.
-            </p>
-          </div>
-
-          <div>
-            <h4 className="mb-4 font-heading text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">
-              Shop
-            </h4>
-            <ul className="space-y-2">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+          <nav aria-labelledby="footer-shop">
+            <h2 id="footer-shop" className="text-[13px] font-semibold text-ej-mute">Shop</h2>
+            <ul className="mt-3">
               {SHOP_LINKS.map((item) => (
-                <li key={item.label}>
-                  <Link
-                    to={item.href}
-                    className="text-sm uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {item.label}
-                  </Link>
+                <li key={item.to}>
+                  <Link to={item.to} className={linkClass}>{item.label}</Link>
                 </li>
               ))}
             </ul>
-          </div>
-
-          <div>
-            <h4 className="mb-4 font-heading text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">
-              Info
-            </h4>
-            <ul className="space-y-2">
-              {INFO_LINKS.map((item) => (
-                <li key={item.label}>
-                  <Link
-                    to={item.to}
-                    className="text-sm uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {item.label}
-                  </Link>
+          </nav>
+          <nav aria-labelledby="footer-help">
+            <h2 id="footer-help" className="text-[13px] font-semibold text-ej-mute">Help</h2>
+            <ul className="mt-3">
+              {HELP_LINKS.map((item) => (
+                <li key={item.to}>
+                  <Link to={item.to} className={linkClass}>{item.label}</Link>
                 </li>
               ))}
             </ul>
-          </div>
-
-          <div>
-            <h4 className="mb-4 font-heading text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">
-              Signals
-            </h4>
-            <form className="mb-5 space-y-2" onSubmit={handleNewsletterSubmit}>
-              <label
-                htmlFor="footer-newsletter-email"
-                className="block text-[10px] font-mono uppercase tracking-[0.24em] text-muted-foreground"
-              >
-                Drop Alerts
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  id="footer-newsletter-email"
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
-                  autoComplete="email"
-                />
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="border border-foreground bg-foreground px-3 py-2 text-[10px] font-mono font-bold uppercase tracking-widest text-background transition-colors hover:bg-background hover:text-foreground disabled:opacity-60"
-                >
-                  {isSubmitting ? "..." : "Join"}
-                </button>
-              </div>
-              {statusMessage ? (
-                <p className="text-[11px] text-muted-foreground">{statusMessage}</p>
-              ) : null}
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
-                We use your email to send store updates and marketing emails. You can unsubscribe at
-                any time. See our{" "}
-                <Link className="text-foreground underline" to="/privacy">
-                  Privacy Policy
-                </Link>
-                .
-              </p>
-            </form>
-            <ul className="space-y-2">
+          </nav>
+          <nav aria-labelledby="footer-social" className="col-span-2 sm:col-span-1">
+            <h2 id="footer-social" className="text-[13px] font-semibold text-ej-mute">Follow</h2>
+            <ul className="mt-3 flex flex-wrap gap-x-6 sm:block">
               {SOCIAL_LINKS.map((item) => (
-                <li key={item.label}>
-                  <a
-                    href={withUtm(item.href, item.platform)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-sm uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:text-foreground"
-                  >
+                <li key={item.platform}>
+                  <a href={withUtm(item.href, item.platform)} target="_blank" rel="noreferrer" className={linkClass}>
                     {item.label}
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 </li>
               ))}
             </ul>
-          </div>
-        </div>
-
-        <div className="mt-12 border-t border-border pt-6 text-center">
-          <div className="mb-3 flex flex-wrap items-center justify-center gap-4 text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
-            {LEGAL_LINKS.map((item) => (
-              <Link key={item.label} className="hover:text-foreground" to={item.to}>
-                {item.label}
-              </Link>
-            ))}
-            <Link className="hover:text-foreground" to="/cookies">
-              Cookies
-            </Link>
-          </div>
-          <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            © 2026 Embrace Jester — All rights reserved.
-          </p>
+          </nav>
         </div>
       </div>
-    </footer>
-  );
-};
+
+      <div className="mt-16 flex flex-col gap-8 border-t border-white/[0.06] pt-8 lg:flex-row lg:items-end lg:justify-between">
+        <Link to="/" aria-label="Embrace Jester, home" className="inline-flex w-fit text-ej-bone">
+          <Logo variant="lockup" label="" className="h-20 lg:h-24" />
+        </Link>
+        <nav aria-label="Legal">
+          <ul className="flex flex-wrap gap-x-5 gap-y-1">
+            {LEGAL_LINKS.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} className="inline-flex min-h-8 items-center text-[13px] text-ej-mute hover:text-ej-bone">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+      <p className="mt-4 text-[13px] text-ej-mute">
+        © {new Date().getFullYear()} {legal.legalFooterName}. Payments secured by Stripe.
+      </p>
+    </div>
+  </footer>
+);
 
 export default Footer;

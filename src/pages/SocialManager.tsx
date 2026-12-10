@@ -373,7 +373,7 @@ const SocialManager = () => {
     <div className="min-h-screen bg-background">
       <NotificationBar />
       <Header />
-      <main className="container mx-auto px-4 py-8">
+      <main id="main" className="container mx-auto px-4 py-8">
         <section className="rounded-xl border border-border/70 bg-card/70 p-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>

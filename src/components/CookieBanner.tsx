@@ -34,35 +34,35 @@ const CookieBanner = () => {
   if (!isLoaded || !isVisible) return null;
 
   return (
-    <aside className="fixed bottom-0 left-0 right-0 z-[70] border-t border-border bg-background/95">
-      <div className="container mx-auto flex flex-wrap items-center justify-between gap-2 px-4 py-2">
-        <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
-          Cookies keep your cart working. See our{" "}
-          <Link className="text-foreground underline" to="/cookies">
-            Cookie Policy
-          </Link>{" "}
-          and{" "}
-          <Link className="text-foreground underline" to="/privacy">
-            Privacy Policy
+    <aside
+      aria-label="Cookie consent"
+      className="fixed bottom-[max(.75rem,env(safe-area-inset-bottom))] left-3 right-3 z-[70] rounded-2xl border border-white/10 bg-ej-felt/95 shadow-[0_12px_40px_rgba(0,0,0,.6)] backdrop-blur-xl sm:left-5 sm:right-auto sm:max-w-[400px]"
+    >
+      <div className="flex flex-col gap-2.5 p-3.5">
+        <p className="text-[13px] leading-snug text-ej-mute">
+          Cookies keep your cart working.{" "}
+          <Link className="text-ej-bone underline underline-offset-2" to="/cookies">
+            Cookie policy
           </Link>
-          ,{" "}
-          <Link className="text-foreground underline" to={legal.privacyChoicesPath}>
-            Your Privacy Choices
+          {" · "}
+          <Link className="text-ej-bone underline underline-offset-2" to={legal.privacyChoicesPath}>
+            Privacy choices
           </Link>
-          .
         </p>
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <button
+            type="button"
             onClick={() => handleConsent("essential_only")}
-            className="border border-border px-3 py-2 text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+            className="h-11 rounded-full border border-ej-field px-4 text-[14px] font-semibold text-ej-bone transition-colors hover:border-ej-bone"
           >
-            Essential Only
+            Essential only
           </button>
           <button
+            type="button"
             onClick={() => handleConsent("accepted")}
-            className="border border-foreground bg-foreground px-3 py-2 text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-background transition-colors hover:bg-background hover:text-foreground"
+            className="h-11 rounded-full bg-ej-bone px-4 text-[14px] font-bold text-ej-black transition-colors hover:bg-white"
           >
-            Accept All
+            Accept all
           </button>
         </div>
       </div>

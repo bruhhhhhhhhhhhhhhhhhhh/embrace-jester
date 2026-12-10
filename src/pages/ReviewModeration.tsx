@@ -75,7 +75,7 @@ const ReviewModeration = () => {
     <div className="min-h-screen bg-background">
       <NotificationBar />
       <Header />
-      <main className="container mx-auto px-4 py-12">
+      <main id="main" className="container mx-auto px-4 py-12">
         <section className="rounded-2xl border bg-card p-6 md:p-8">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">
             Reviews

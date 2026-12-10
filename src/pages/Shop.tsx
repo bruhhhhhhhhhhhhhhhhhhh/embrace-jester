@@ -1,16 +1,21 @@
-import { useMemo, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import NotificationBar from "@/components/NotificationBar";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import ProductCard from "@/components/ProductCard";
+import PlayingCard from "@/components/deck/PlayingCard";
+import NextDropCard from "@/components/deck/NextDropCard";
 import { useCatalog } from "@/components/catalog/catalog";
 import CatalogStatus from "@/components/catalog/CatalogStatus";
-import { getNewProductWindowDays, isNewProduct, toTimestamp } from "@/lib/productFreshness";
+import { useDeal } from "@/components/motion/useDeal";
+import { isNewProduct, toTimestamp } from "@/lib/productFreshness";
+import { liveOnly } from "@/lib/hand";
+import { CARD_RANKS } from "@/lib/shop";
+import { cn } from "@/lib/utils";
 
 const CATEGORY_LABELS: Record<string, string> = {
-  all: "All Items",
-  new: "All Products",
+  all: "The deck",
+  new: "New",
   hoodies: "Hoodies",
   tees: "Tees",
   bottoms: "Bottoms",
@@ -18,215 +23,150 @@ const CATEGORY_LABELS: Record<string, string> = {
   accessories: "Accessories",
 };
 
-const CATEGORY_KEYWORDS: Record<string, string[]> = {
-  hoodies: ["hoodie"],
-  tees: ["tee"],
-  bottoms: ["pants", "short", "cargo", "bottom"],
-  outerwear: ["jacket", "outer"],
-  accessories: ["cap", "hat", "accessory"],
+const useMedia = (query: string) => {
+  const [match, setMatch] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const onChange = () => setMatch(media.matches);
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, [query]);
+  return match;
 };
 
-const SHOP_TABS: Array<{ key: string; label: string; href: string }> = [
-  { key: "all", label: "All", href: "/shop" },
-  { key: "hoodies", label: "Hoodies", href: "/shop/hoodies" },
-  { key: "tees", label: "Tees", href: "/shop/tees" },
-  { key: "bottoms", label: "Bottoms", href: "/shop/bottoms" },
-  { key: "outerwear", label: "Outerwear", href: "/shop/outerwear" },
-  { key: "accessories", label: "Accessories", href: "/shop/accessories" },
-];
+type SortKey = "featured" | "newest" | "price-asc" | "price-desc";
 
 const Shop = () => {
   const params = useParams();
   const category = (params.category ?? "all").toLowerCase();
-  const { products } = useCatalog();
-  const [sort, setSort] = useState<"best-selling" | "newest" | "price-asc" | "price-desc">(
-    "best-selling"
-  );
-  const newestFirst = useMemo(
-    () => [...products].sort((a, b) => toTimestamp(b.createdAt) - toTimestamp(a.createdAt)),
-    [products]
-  );
+  const { products, loading } = useCatalog();
+  const [sort, setSort] = useState<SortKey>("featured");
+  const gridRef = useRef<HTMLUListElement>(null);
+  const narrow = useMedia("(max-width: 639px)");
 
-  const filtered = useMemo(() => {
-    if (category === "all") return products;
-    if (category === "new") {
-      if (!newestFirst.length) return [];
-      const recent = newestFirst.filter((product) => isNewProduct(product.createdAt));
-      if (recent.length) return recent.slice(0, 8);
-      return newestFirst.slice(0, 6);
-    }
-    const hasCategory = products.some((p) => p.category);
-    if (hasCategory) {
-      return products.filter((p) => p.category === category);
-    }
-    const keywords = CATEGORY_KEYWORDS[category] ?? [category];
-    return products.filter((p) =>
-      keywords.some((keyword) => p.name.toLowerCase().includes(keyword))
-    );
-  }, [category, newestFirst, products]);
+  const catalogue = useMemo(() => liveOnly(products), [products]);
+
+  const categories = useMemo(() => {
+    const present = new Set(catalogue.map((product) => product.category).filter(Boolean) as string[]);
+    return ["all", ...Object.keys(CATEGORY_LABELS).filter((key) => present.has(key))];
+  }, [catalogue]);
+
+  const shown = useMemo(() => {
+    const filtered =
+      category === "all"
+        ? catalogue
+        : category === "new"
+          ? catalogue.filter((product) => isNewProduct(product.createdAt))
+          : catalogue.filter((product) => product.category === category);
+    const next = [...filtered];
+    if (sort === "newest") next.sort((a, b) => toTimestamp(b.createdAt) - toTimestamp(a.createdAt));
+    if (sort === "price-asc") next.sort((a, b) => a.price - b.price);
+    if (sort === "price-desc") next.sort((a, b) => b.price - a.price);
+    return next;
+  }, [catalogue, category, sort]);
+
+  useDeal(gridRef, { from: "center", key: `${category}-${sort}-${shown.length}` });
 
   const label = CATEGORY_LABELS[category] ?? "Shop";
-  const sortedProducts = useMemo(() => {
-    const next = [...filtered];
-    if (sort === "newest") {
-      next.sort((a, b) => toTimestamp(b.createdAt) - toTimestamp(a.createdAt));
-      return next;
-    }
-    if (sort === "price-asc") {
-      next.sort((a, b) => a.price - b.price);
-      return next;
-    }
-    if (sort === "price-desc") {
-      next.sort((a, b) => b.price - a.price);
-      return next;
-    }
-    if (sort === "best-selling") {
-      next.sort((a, b) => b.viewers - a.viewers);
-      return next;
-    }
-    return next.sort((a, b) => b.viewers - a.viewers);
-  }, [filtered, sort]);
-  const sortLabel =
-    sort === "best-selling"
-      ? "Best-selling"
-      : sort === "newest"
-        ? "Newest"
-        : sort === "price-asc"
-          ? "Price low-high"
-          : "Price high-low";
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <NotificationBar />
       <Header />
-      <main className="container mx-auto px-4 py-12">
-        <section className="rounded-xl border border-border/70 bg-card px-5 py-5">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
-                Court Rack
-              </p>
-              <div className="mt-2 flex items-start gap-4">
-                <div className="mt-1 h-12 w-[3px] rounded-full bg-foreground/80" />
-                <div>
-                  <h1 className="font-heading text-3xl font-bold uppercase tracking-tight">{label}</h1>
-                  <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                    Browse current pieces and sort by release cadence or pricing.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="text-left md:text-right">
-              <p className="font-mono text-xs uppercase tracking-[0.22em] text-foreground">
-                {sortedProducts.length} products
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {category === "new"
-                  ? `Added in the last ${getNewProductWindowDays()} days`
-                  : "In stock"}{" "}
-                | {sortLabel}
-              </p>
+      <main id="main" className="mx-auto max-w-7xl px-5 pb-24 pt-10 lg:px-8 lg:pt-16">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
+          <div>
+            <h1 className="font-display text-[52px] leading-none text-ej-bone lg:text-[96px]">{label}.</h1>
+            <p className="mt-3 max-w-md text-[16px] leading-relaxed text-ej-mute">
+              Heavyweight tees, printed when you order. Tap <span className="font-semibold text-ej-bone">+</span> on a card to add it in
+              your size.
+            </p>
+          </div>
+          <p className="num pb-1 text-[14px] text-ej-mute" aria-hidden="true">
+            {shown.length} {shown.length === 1 ? "card" : "cards"}
+          </p>
+        </div>
+
+        <div className="sticky top-[60px] z-30 -mx-5 mt-8 flex items-center justify-between gap-3 border-y border-white/[0.06] bg-ej-black/85 px-5 py-2.5 backdrop-blur-xl lg:top-[76px] lg:mx-0 lg:rounded-full lg:border lg:px-2.5">
+          <nav aria-label="Categories">
+            <ul className="no-scrollbar flex gap-2 overflow-x-auto">
+              {categories.map((key) => {
+                const active = key === category;
+                return (
+                  <li key={key}>
+                    <Link
+                      to={key === "all" ? "/shop" : `/shop/${key}`}
+                      aria-current={active ? "page" : undefined}
+                      className="ej-chip"
+                    >
+                      {key === "all" ? "All" : CATEGORY_LABELS[key]}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <div className="flex items-center gap-2">
+            <label htmlFor="shop-sort" className="sr-only text-[14px] text-ej-mute sm:not-sr-only">
+              Sort
+            </label>
+            <select
+              id="shop-sort"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as SortKey)}
+              className="h-11 max-w-[150px] rounded-full border border-ej-field bg-ej-black px-3.5 text-[14px] font-semibold text-ej-bone focus:border-ej-bone sm:max-w-none"
+            >
+              <option value="featured">Featured</option>
+              <option value="newest">Newest</option>
+              <option value="price-asc">Price: low to high</option>
+              <option value="price-desc">Price: high to low</option>
+            </select>
+          </div>
+        </div>
+
+        <CatalogStatus className="mt-6" />
+        <p className="sr-only" role="status">
+          {loading && !shown.length ? "Loading products" : `${shown.length} products`}
+        </p>
+
+        <h2 className="sr-only">Products</h2>
+        {shown.length ? (
+          <ul ref={gridRef} className="mt-10 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
+            {shown.map((product, index) => (
+              <li key={product.id} data-deal>
+                <PlayingCard
+                  product={product}
+                  rank={CARD_RANKS[index % CARD_RANKS.length]}
+                  priority={index < 4}
+                  compact={narrow}
+                  sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw"
+                />
+              </li>
+            ))}
+            <li data-deal>
+              <NextDropCard compact={narrow} />
+            </li>
+          </ul>
+        ) : loading ? (
+          <div className="mt-10 grid grid-cols-2 gap-x-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6" aria-hidden="true">
+            {[0, 1].map((key) => (
+              <div key={key} className="aspect-[5/7] animate-pulse rounded-card border border-ej-line bg-ej-card" />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-10 rounded-3xl border border-white/[0.07] bg-ej-felt px-6 py-14 text-center">
+            <h2 className="font-display text-[32px] text-ej-bone">Nothing in this suit yet.</h2>
+            <p className="mt-2 text-[15px] text-ej-mute">Drop 01 is on the way. Get the alert, or see the rest of the deck.</p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link to="/shop" className="ej-btn ej-btn-bone">
+                See all
+              </Link>
+              <Link to="/#drop-01" className={cn("ej-btn ej-btn-line")}>
+                Drop 01 alerts
+              </Link>
             </div>
           </div>
-        </section>
-
-        <div className="mt-8 grid gap-8 lg:grid-cols-[240px_1fr]">
-          <aside className="space-y-4 lg:sticky lg:top-[118px] lg:self-start">
-            <div className="rounded-xl border border-border/70 bg-card p-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                Browse
-              </p>
-              <nav className="mt-3 grid gap-2">
-                {SHOP_TABS.map((tab) => {
-                  const active = tab.key === category || (tab.key === "all" && category === "all");
-                  return (
-                    <Link
-                      key={tab.key}
-                      to={tab.href}
-                      className={
-                        active
-                          ? "rounded-md border border-foreground bg-foreground px-3 py-2 text-[10px] font-mono uppercase tracking-[0.22em] text-background"
-                          : "rounded-md border border-border/70 px-3 py-2 text-[10px] font-mono uppercase tracking-[0.22em] text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
-                      }
-                    >
-                      {tab.label}
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
-
-            <div className="rounded-xl border border-border/70 bg-card p-4">
-              <label className="flex items-center justify-between gap-3 text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
-                Sort
-                <select
-                  className="min-w-[140px] rounded-md border border-border/70 bg-background px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-foreground focus:outline-none"
-                  value={sort}
-                  onChange={(event) =>
-                    setSort(event.target.value as "best-selling" | "newest" | "price-asc" | "price-desc")
-                  }
-                >
-                  <option value="best-selling">Best-selling</option>
-                  <option value="newest">Newest</option>
-                  <option value="price-asc">Price: low-high</option>
-                  <option value="price-desc">Price: high-low</option>
-                </select>
-              </label>
-            </div>
-
-            <div className="rounded-xl border border-border/70 bg-card p-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                Thread Summary
-              </p>
-              <p className="mt-2 text-xs font-mono uppercase tracking-[0.16em] text-foreground">
-                Active: {label}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">Sort: {sortLabel}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Showing {sortedProducts.length} products
-              </p>
-            </div>
-          </aside>
-
-          <section>
-            <CatalogStatus className="mb-8" />
-            <div className="mb-6 flex items-center gap-4">
-              <h2 className="font-heading text-2xl font-bold uppercase tracking-tight text-foreground">
-                {label}
-              </h2>
-              <div className="h-px flex-1 bg-border" />
-                <span className="font-mono text-xs text-muted-foreground">
-                  {sortedProducts.length} items
-                </span>
-            </div>
-
-            {sortedProducts.length ? (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                {sortedProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-2xl border bg-card p-10 text-center">
-                <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                  No items found
-                </p>
-                <h3 className="mt-3 font-heading text-2xl font-bold uppercase">
-                  Out of Stock
-                </h3>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Try another category or check back after the next drop.
-                </p>
-                <Link
-                  to="/shop"
-                  className="mt-6 inline-flex items-center justify-center rounded-lg border border-foreground bg-foreground px-5 py-3 font-mono text-xs font-bold uppercase tracking-widest text-background transition-colors hover:bg-transparent hover:text-foreground"
-                >
-                  View All Items
-                </Link>
-              </div>
-            )}
-          </section>
-        </div>
+        )}
       </main>
       <Footer />
     </div>

@@ -9,6 +9,9 @@ import { CatalogProvider } from "@/components/catalog/catalog";
 import CookieBanner from "@/components/CookieBanner";
 import AnalyticsLifecycle from "@/components/AnalyticsLifecycle";
 import RouteLoader from "@/components/RouteLoader";
+import SmoothScroll from "@/components/motion/SmoothScroll";
+import Shuffle from "@/components/motion/Shuffle";
+import HandToast from "@/components/deck/HandToast";
 
 const Index = lazy(() => import("./pages/Index"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -47,13 +50,16 @@ const App = () => {
         <CatalogProvider>
           <TooltipProvider>
             <Toaster />
-            <Sonner />
+            <Sonner position="top-center" theme="dark" />
             <BrowserRouter>
               <AnalyticsLifecycle />
+              <SmoothScroll />
+              <Shuffle />
               <Suspense fallback={<RouteLoader />}>
                 <Routes>
                   <Route path="/" element={<Index />} />
                   <Route path="/cart" element={<Cart />} />
+                  <Route path="/bag" element={<Cart />} />
                   <Route path="/checkout" element={<Checkout />} />
                   <Route path="/confirmation" element={<Confirmation />} />
                   <Route path="/login" element={<Login />} />
@@ -86,7 +92,9 @@ const App = () => {
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </Suspense>
+              <HandToast />
               <CookieBanner />
+              <div className="ej-grain" aria-hidden="true" />
             </BrowserRouter>
           </TooltipProvider>
         </CatalogProvider>

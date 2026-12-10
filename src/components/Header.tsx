@@ -1,83 +1,88 @@
-import { Search, User, ShoppingCart, ChevronDown } from "lucide-react";
-import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Search, User, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import * as Dialog from "@radix-ui/react-dialog";
 import { useCartState } from "@/components/cart/cart";
 import { useAuth } from "@/components/auth/auth";
-
-const COLLECTION_LINKS = [
-  { label: "All Products", href: "/shop" },
-  { label: "Tees", href: "/shop/tees" },
-];
+import Logo from "@/components/brand/Logo";
+import { cn } from "@/lib/utils";
 
 const PRIMARY_LINKS = [
-  { label: "All Products", href: "/shop" },
-  { label: "Tees", href: "/shop/tees" },
-  { label: "FAQ", href: "/faq" },
-  { label: "About", href: "/about" },
+  { label: "The deck", href: "/shop", rank: "A" },
+  { label: "Drop 01", href: "/#drop-01", rank: "K" },
+  { label: "How it’s made", href: "/#how-its-made", rank: "Q" },
+  { label: "House rules", href: "/#house-rules", rank: "J" },
 ];
 
-const Header = () => {
-  const [collectionsOpen, setCollectionsOpen] = useState(false);
+const HELP_LINKS = [
+  { label: "Size guide", href: "/size-guide" },
+  { label: "Shipping", href: "/shipping" },
+  { label: "Returns", href: "/returns" },
+  { label: "FAQ", href: "/faq" },
+  { label: "Contact", href: "/contact" },
+  { label: "Search", href: "/search" },
+  { label: "Account", href: "/login" },
+];
+
+const iconButton =
+  "relative inline-flex h-11 w-11 items-center justify-center rounded-full text-ej-bone transition-colors hover:bg-white/[0.07]";
+
+type HeaderProps = {
+  /** Sits over the hero: clear until the page scrolls. */
+  overlay?: boolean;
+};
+
+/** Brand left, the bag right. The bag is your hand: its count sits on a bone chip. */
+const Header = ({ overlay = false }: HeaderProps) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const { count } = useCartState();
   const { user } = useAuth();
+  const location = useLocation();
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const clear = overlay && !scrolled && !menuOpen;
 
   return (
-    <header className="sticky top-10 z-40 border-b border-border bg-background">
-      <div className="container mx-auto flex items-center justify-between gap-4 px-4 py-3">
-        <Link to="/" className="group inline-flex items-center gap-3 focus-visible:outline-none">
-          <span className="relative flex h-11 w-11 items-center justify-center overflow-hidden border border-foreground bg-background text-foreground transition-colors duration-150 group-hover:bg-foreground group-hover:text-background">
-            <span className="font-heading text-[11px] font-black uppercase tracking-[0.28em]">EJ</span>
-            <span className="pointer-events-none absolute inset-[4px] border border-border transition-colors duration-150 group-hover:border-background" />
-          </span>
-          <span className="hidden leading-none sm:block">
-            <span className="block font-heading text-[13px] font-extrabold uppercase tracking-[0.22em] text-foreground">
-              EMBRACE JESTER
-            </span>
-            <span className="mt-1 block font-mono text-[9px] uppercase tracking-[0.3em] text-muted-foreground">
-              Uniforms In Black
-            </span>
-          </span>
+    <header
+      className={cn(
+        "sticky top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-300",
+        clear ? "border-b border-transparent bg-transparent" : "border-b border-white/[0.06] bg-ej-black/80 backdrop-blur-xl"
+      )}
+    >
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-full focus:bg-ej-bone focus:px-4 focus:py-2 focus:text-ej-black"
+      >
+        Skip to content
+      </a>
+      <div className="mx-auto flex h-[60px] max-w-7xl items-center justify-between gap-4 px-3 sm:px-5 lg:h-[68px] lg:px-8">
+        <Link to="/" aria-label="Embrace Jester, home" className="group inline-flex min-h-11 items-center gap-2.5 rounded-full px-2 text-ej-bone">
+          <Logo variant="face" label="" className="h-[30px] transition-transform duration-500 group-hover:rotate-180 lg:h-[34px]" />
+          <span className="text-[14px] font-extrabold tracking-[0.01em] lg:text-[15px]">EMBRACE JESTER</span>
         </Link>
 
-        <nav className="hidden items-center gap-5 lg:flex">
-          <div className="relative hidden xl:block">
-            <button
-              onClick={() => setCollectionsOpen(!collectionsOpen)}
-              onBlur={() => setTimeout(() => setCollectionsOpen(false), 150)}
-              className="flex items-center gap-1.5 border-r border-border pr-5 font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:text-foreground"
-            >
-              Shop
-              <ChevronDown
-                className={`h-4 w-4 transition-transform ${collectionsOpen ? "rotate-180" : ""}`}
-              />
-            </button>
-
-            {collectionsOpen && (
-              <div className="absolute left-0 top-full z-50 mt-3 w-56 border border-border bg-card p-2 shadow-elev-1">
-                {COLLECTION_LINKS.map((cat) => (
-                  <Link
-                    key={cat.label}
-                    to={cat.href}
-                    className="block border border-transparent px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.22em] text-foreground transition-colors duration-150 hover:border-foreground hover:bg-background focus-visible:border-foreground"
-                    onClick={() => setCollectionsOpen(false)}
-                  >
-                    {cat.label}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-
+        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {PRIMARY_LINKS.map((item) => (
             <NavLink
-              key={item.label}
+              key={item.href}
               to={item.href}
+              end
               className={({ isActive }) =>
-                `border-b pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.24em] transition-colors duration-150 ${
-                  isActive
-                    ? "border-foreground text-foreground"
-                    : "border-transparent text-muted-foreground hover:border-border hover:text-foreground focus-visible:border-border focus-visible:text-foreground"
-                }`
+                cn(
+                  "inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-semibold text-ej-bone/80 transition-colors hover:bg-white/[0.06] hover:text-ej-bone",
+                  isActive && !item.href.includes("#") && "bg-white/[0.08] text-ej-bone"
+                )
               }
             >
               {item.label}
@@ -85,55 +90,95 @@ const Header = () => {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <Link
-            to="/search"
-            className="flex h-9 w-9 items-center justify-center border border-border bg-background text-muted-foreground transition-colors duration-150 hover:border-foreground hover:bg-foreground hover:text-background focus-visible:border-foreground focus-visible:bg-foreground focus-visible:text-background"
-            aria-label="Search"
-          >
-            <Search className="h-4.5 w-4.5" />
+        <div className="flex items-center gap-1">
+          <Link to="/search" className={cn(iconButton, "hidden lg:inline-flex")} aria-label="Search">
+            <Search className="h-5 w-5" aria-hidden="true" />
+          </Link>
+          <Link to="/login" className={cn(iconButton, "hidden lg:inline-flex")} aria-label={user ? "Account (signed in)" : "Account"}>
+            <User className="h-5 w-5" aria-hidden="true" />
           </Link>
           <Link
-            to="/login"
-            className="relative flex h-9 w-9 items-center justify-center border border-border bg-background text-muted-foreground transition-colors duration-150 hover:border-foreground hover:bg-foreground hover:text-background focus-visible:border-foreground focus-visible:bg-foreground focus-visible:text-background"
-            aria-label="Account"
+            to="/bag"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[15px] font-semibold text-ej-bone transition-colors hover:bg-white/[0.07]"
           >
-            <User className="h-4.5 w-4.5" />
-            {user ? (
-              <span className="absolute -right-1 -top-1 h-2.5 w-2.5 border border-background bg-foreground" />
-            ) : null}
-          </Link>
-          <Link
-            to="/cart"
-            className="relative flex h-9 min-w-[52px] items-center justify-center gap-2 border border-border bg-background px-2 text-muted-foreground transition-colors duration-150 hover:border-foreground hover:bg-foreground hover:text-background focus-visible:border-foreground focus-visible:bg-foreground focus-visible:text-background"
-            aria-label="Cart"
-          >
-            <ShoppingCart className="h-4.5 w-4.5" />
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em]">Cart</span>
-            <span className="absolute -right-2 -top-2 flex h-4 min-w-[16px] items-center justify-center border border-foreground bg-foreground px-1 text-[9px] font-bold text-background">
+            Bag
+            <span className="sr-only">, {count === 1 ? "1 item" : `${count} items`}</span>
+            <span
+              aria-hidden="true"
+              className={cn(
+                "num inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-[12px] font-extrabold",
+                count > 0 ? "bg-ej-red text-white" : "bg-ej-bone text-ej-black"
+              )}
+            >
               {count}
             </span>
           </Link>
-        </div>
-      </div>
 
-      <div className="border-t border-border lg:hidden">
-        <div className="container mx-auto flex items-center gap-4 overflow-x-auto px-4 py-2">
-          {PRIMARY_LINKS.map((item) => (
-            <NavLink
-              key={item.label}
-              to={item.href}
-              className={({ isActive }) =>
-                `whitespace-nowrap border-b pb-1 font-mono text-[10px] uppercase tracking-[0.24em] ${
-                  isActive
-                    ? "border-foreground text-foreground"
-                    : "border-transparent text-muted-foreground hover:border-border hover:text-foreground focus-visible:border-border focus-visible:text-foreground"
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
+          <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
+            <Dialog.Trigger asChild>
+              <button type="button" className={cn(iconButton, "lg:hidden")} aria-label="Open menu">
+                <span aria-hidden="true" className="flex w-5 flex-col gap-[5px]">
+                  <span className="block h-[2px] w-full rounded-full bg-current" />
+                  <span className="block h-[2px] w-3/4 rounded-full bg-current" />
+                </span>
+              </button>
+            </Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+              <Dialog.Content
+                data-lenis-prevent
+                className="fixed inset-0 z-50 flex flex-col bg-[radial-gradient(120%_70%_at_50%_0%,#211c18_0%,#0d0c0b_60%)] data-[state=open]:animate-in data-[state=open]:fade-in-0"
+              >
+                <div className="flex h-[60px] items-center justify-between px-3">
+                  <Dialog.Title className="sr-only">Menu</Dialog.Title>
+                  <Dialog.Description className="sr-only">Site navigation</Dialog.Description>
+                  <Link to="/" aria-label="Embrace Jester, home" className="inline-flex min-h-11 items-center gap-2.5 px-2 text-ej-bone">
+                    <Logo variant="face" label="" className="h-[30px]" />
+                    <span className="text-[14px] font-extrabold">EMBRACE JESTER</span>
+                  </Link>
+                  <Dialog.Close asChild>
+                    <button type="button" className={iconButton} aria-label="Close menu">
+                      <X className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  </Dialog.Close>
+                </div>
+                <nav aria-label="Main" className="flex-1 overflow-y-auto px-5 pb-6 pt-4">
+                  <ul className="grid gap-2.5">
+                    {PRIMARY_LINKS.map((item, index) => (
+                      <li key={item.href} className="ej-menu-card" style={{ animationDelay: `${60 + index * 60}ms` }}>
+                        <Link
+                          to={item.href}
+                          className="ej-stock-ink flex min-h-[68px] items-center gap-4 rounded-2xl border border-white/[0.08] px-4 text-ej-bone shadow-card"
+                        >
+                          <span aria-hidden="true" className="flex w-7 flex-col items-center font-display text-[26px] leading-[0.85] text-ej-bone">
+                            {item.rank}
+                            <span className="ej-suit mt-1 !h-2 !w-2" />
+                          </span>
+                          <span className="font-display text-[32px] leading-none">{item.label}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <ul className="mt-8 grid grid-cols-2 gap-x-4">
+                    {HELP_LINKS.map((item) => (
+                      <li key={item.href}>
+                        <Link to={item.href} className="flex min-h-11 items-center text-[16px] text-ej-bone/85 hover:text-ej-bone">
+                          {item.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+                <div className="border-t border-white/[0.06] px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                  <Link to="/bag" className="ej-btn ej-btn-bone w-full">
+                    <span className="ej-suit" aria-hidden="true" />
+                    {count ? `See your hand (${count})` : "Your hand is empty"}
+                  </Link>
+                  <p className="mt-3 text-center text-[13px] text-ej-mute">Free shipping over $60</p>
+                </div>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
         </div>
       </div>
     </header>
