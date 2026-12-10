@@ -36,7 +36,7 @@
    },
    {
     "who": "rater",
-    "text": "you're 5'9. the chart says 5'11.",
+    "text": "you said 5'11. you're 5'9.",
     "expr": "disgust",
     "close": false
    },
@@ -48,7 +48,7 @@
    },
    {
     "who": "jester",
-    "text": "shoes are clean, pal.",
+    "text": "shoes are clean.",
     "expr": "calm",
     "close": false
    },
@@ -85,7 +85,7 @@
    "t": 1.5,
    "dur": 3,
    "show": "Two-shot: the rater taps the height chart on his whiteboard; the jester stands at the 5'11 line, hat on, relaxed.",
-   "say": "you're 5'9. the chart says 5'11.",
+   "say": "you said 5'11. you're 5'9.",
    "who": "rater"
   },
   {
@@ -99,7 +99,7 @@
    "t": 6.5,
    "dur": 2,
    "show": "The jester lifts one flat sneaker and turns it over. Nothing.",
-   "say": "shoes are clean, pal.",
+   "say": "shoes are clean.",
    "who": "jester"
   },
   {

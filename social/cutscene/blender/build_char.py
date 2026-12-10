@@ -29,7 +29,7 @@ info['eyebrows'] = spec.get('eyebrows', 'eyebrow001/eyebrow001.mhclo')
 info['eyelashes'] = 'eyelashes01/eyelashes01.mhclo'
 info['teeth'] = 'teeth_base/teeth_base.mhclo'
 info['tongue'] = 'tongue01/tongue01.mhclo'
-info['hair'] = '' if spec.get('jester_hat') else spec.get('hair', '')
+info['hair'] = spec.get('hair', '')  # hair stays under the jester hat: a bare scalp under the band read as a bowl on a bald head
 info['skin_mhmat'] = spec['skin']
 info['skin_material_type'] = 'MAKESKIN'
 info['clothes'] = [c[0] for c in spec.get('clothes', [])]
@@ -181,6 +181,16 @@ for o in children:
     if 'glasses' in low or 'eyebrow' in low or 'eyelash' in low:
         o.visible_shadow = False
 
+# Skin: the stock body material wires the texture's alpha in, and EEVEE dithers it into grain on arms and face
+for m in bm.data.materials:
+    if m and m.use_nodes:
+        for n in m.node_tree.nodes:
+            if n.type == 'BSDF_PRINCIPLED' and n.inputs['Alpha'].is_linked:
+                for l in list(n.inputs['Alpha'].links):
+                    m.node_tree.links.remove(l)
+                n.inputs['Alpha'].default_value = 1.0
+        m.surface_render_method = 'DITHERED'
+
 # Head geometry facts for the hat, the print and the camera
 mw = bm.matrix_world
 dg = bpy.context.evaluated_depsgraph_get()
@@ -199,7 +209,7 @@ def fabric(m):
     n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 900; n.inputs['Detail'].default_value = 6
     bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.25
     nt.links.new(n.outputs['Fac'], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
-    for nm, v in (('Sheen Weight', 0.8), ('Sheen Roughness', 0.4), ('Specular IOR Level', 0.15)):
+    for nm, v in (('Sheen Weight', 0.35), ('Sheen Roughness', 0.6), ('Specular IOR Level', 0.08)):
         if nm in b.inputs:
             b.inputs[nm].default_value = v
     return m
@@ -229,7 +239,7 @@ if spec.get('jester_hat'):
     c0 = V((hx, cy + 0.008, top - 0.075))
     bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=c0)
     cap = bpy.context.object; cap.name = 'HatCap'
-    cap.scale = (rx + 0.012, ry + 0.014, 0.09)
+    cap.scale = (rx + 0.022, ry + 0.024, 0.1)
     bpy.ops.object.shade_smooth(); cap.data.materials.append(black)
     # cut the lower half away so the coif ends at the band
     bm_ = cap.data
@@ -238,7 +248,7 @@ if spec.get('jester_hat'):
     bmesh.ops.delete(bmx, geom=[v for v in bmx.verts if v.co.z < -0.05], context='VERTS'); bmx.to_mesh(bm_); bmx.free()
     sol = cap.modifiers.new('thick', 'SOLIDIFY'); sol.thickness = -0.04
     # band
-    band = tube('HatBand', [c0 + V(((rx + 0.014) * math.cos(t), (ry + 0.016) * math.sin(t), -0.003)) for t in [i * math.pi / 6 for i in range(12)]], [0.011] * 12, red)
+    band = tube('HatBand', [c0 + V(((rx + 0.024) * math.cos(t), (ry + 0.026) * math.sin(t), -0.003)) for t in [i * math.pi / 6 for i in range(12)]], [0.011] * 12, red)
     band.data.splines[0].use_cyclic_u = True
     # horns: start on the crown, rise, then flop out and down, tapering to a point
     tip_r = 0.006

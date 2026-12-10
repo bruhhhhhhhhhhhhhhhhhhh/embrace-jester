@@ -142,6 +142,17 @@ if job.get('board'):
     sol = pl.modifiers.new('thick', 'SOLIDIFY'); sol.thickness = 0.008
     for f in range(1, F + 1, 16):  # held by hand: a little drift
         pl.location.z = bz + rnd.uniform(-0.006, 0.006); pl.keyframe_insert('location', frame=f)
+    # both hands grip the board's side edges (IK on the forearms), so it is held, not floating
+    if rig and 'lowerarm_l' in rig.pose.bones:
+        bpy.context.view_layer.update()
+        hw = pl.scale.x / 2
+        for bone, sx in (('lowerarm_l', 1), ('lowerarm_r', -1)):
+            tgt = bpy.data.objects.new('grip_' + bone, None); sc.collection.objects.link(tgt)
+            tgt.parent = pl; tgt.location = (sx * (hw + 0.01) / pl.scale.x, -0.05 / pl.scale.y, 0.02)
+            pole = bpy.data.objects.new('pole_' + bone, None); sc.collection.objects.link(pole)
+            pole.location = (pl.location.x + sx * 0.45, pl.location.y + 0.35, bz - 0.25)
+            c = rig.pose.bones[bone].constraints.new('IK'); c.target = tgt; c.chain_count = 2
+            c.pole_target = pole; c.pole_angle = math.radians(-90 if sx > 0 else -90)
 
 # ---------- three-point light, game-cutscene style ----------
 head = V((hx, hy, hz))
@@ -186,7 +197,7 @@ elif kind == 'ots' and others:
     for k2 in (0.0, 0.06):
         loc = V((head.x + away * 0.1, head.y - 2.0, cz)); loc = loc + (aim - loc).normalized() * k2
         path.append((loc, aim))
-    cd.lens = 58; cd.dof.aperture_fstop = 2.2
+    cd.lens = 58; cd.dof.aperture_fstop = 3.2
 elif kind == 'two' and others:
     pts = [head] + [o['pos'] for o in others]
     mid = sum(pts, V((0, 0, 0))) / len(pts); span = max((a - b).length for a in pts for b in pts)
