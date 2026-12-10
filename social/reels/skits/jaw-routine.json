@@ -1,0 +1,8 @@
+{ "set": "gym", "hook": "chad asked for my jaw routine", "lines": [
+  { "who": "chad", "text": "Bro. What's your jaw routine?", "expr": "neutral" },
+  { "who": "jester", "text": "Mm. Hoodie.", "expr": "calm", "close": true },
+  { "who": "chad", "text": "That's not a routine.", "expr": "angry" },
+  { "who": "jester", "text": "Mm. It's a lifestyle.", "expr": "calm" },
+  { "who": "chad", "text": "...Where do I buy the lifestyle?", "expr": "sad", "close": true },
+  { "who": "jester", "text": "Mm. Link in bio.", "expr": "smug", "close": true }
+]}

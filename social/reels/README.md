@@ -12,3 +12,10 @@ node render.cjs stat-check     # -> out/stat-check.mp4 and out/stat-check-cover.
 - Sound: files are silent on purpose. Add a trending sound in the app when posting.
 - Captions: `captions.md`, written for each video.
 - About 15 seconds to render a 10-second reel on a cloud session.
+
+## PS2 cutscene skits (talking faces + free voices)
+`node skit.cjs <skit>` reads `skits/<skit>.json` (lines: who, text, expr, close) and `skits/cast.json` (each character's look,
+Piper voice, pitch, speed), makes the voices with Piper (open source, runs here, $0), renders `templates/cutscene.html`
+(engine `templates/cut.js`) and writes `out/<skit>.mp4` with the dialogue. `--sheet t1 t2 ...` makes a free check sheet.
+Voices: `pip install piper-tts`, then put the `.onnx` + `.onnx.json` files from huggingface.co/rhasspy/piper-voices
+(en_US-ryan-high, en_US-joe-medium, en_US-amy-medium) in `voices/`.
