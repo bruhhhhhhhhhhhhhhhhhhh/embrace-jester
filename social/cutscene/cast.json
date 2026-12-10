@@ -48,11 +48,20 @@
   "eyebrows": "eyebrow008/eyebrow008.mhclo",
   "clothes": [
    [
-    "male_casualsuit02/male_casualsuit02.mhclo",
+    "male_casualsuit06/male_casualsuit06.mhclo",
     [
-     0.02,
-     0.02,
-     0.022
+     0.035,
+     0.035,
+     0.04
+    ],
+    "top"
+   ],
+   [
+    "shoes02/shoes02.mhclo",
+    [
+     0.9,
+     0.9,
+     0.88
     ]
    ]
   ],
@@ -104,11 +113,7 @@
   "clothes": [
    [
     "male_casualsuit01/male_casualsuit01.mhclo",
-    [
-     0.32,
-     0.3,
-     0.28
-    ]
+    null
    ],
    [
     "kwnet_at_optical_glasses/kwnet_at_optical_glasses.mhclo",
@@ -117,6 +122,10 @@
      0.05,
      0.06
     ]
+   ],
+   [
+    "shoes01/shoes01.mhclo",
+    null
    ]
   ]
  },
@@ -164,11 +173,15 @@
   "eyebrows": "eyebrow003/eyebrow003.mhclo",
   "clothes": [
    [
-    "male_casualsuit04/male_casualsuit04.mhclo",
+    "male_casualsuit05/male_casualsuit05.mhclo",
+    null
+   ],
+   [
+    "shoes02/shoes02.mhclo",
     [
-     0.1,
-     0.35,
-     0.18
+     0.9,
+     0.9,
+     0.9
     ]
    ]
   ]
@@ -219,6 +232,14 @@
      0.01,
      0.01
     ]
+   ],
+   [
+    "shoes03/shoes03.mhclo",
+    [
+     0.02,
+     0.02,
+     0.02
+    ]
    ]
   ]
  },
@@ -260,12 +281,17 @@
   "eyebrows": "eyebrow010/eyebrow010.mhclo",
   "clothes": [
    [
-    "female_casualsuit02/female_casualsuit02.mhclo",
+    "female_casualsuit01/female_casualsuit01.mhclo",
     [
-     0.12,
-     0.16,
-     0.3
-    ]
+     0.62,
+     0.18,
+     0.2
+    ],
+    "female-tee"
+   ],
+   [
+    "shoes06/shoes06.mhclo",
+    null
    ]
   ],
   "_who": "An ordinary woman with her own reasons and lines. Never the prize, never the villain."
@@ -307,12 +333,8 @@
   "eyebrows": "eyebrow002/eyebrow002.mhclo",
   "clothes": [
    [
-    "male_casualsuit06/male_casualsuit06.mhclo",
-    [
-     0.42,
-     0.4,
-     0.36
-    ]
+    "male_casualsuit03/male_casualsuit03.mhclo",
+    null
    ],
    [
     "frankyaye_glasses_library_male/frankyaye_glasses_library_male.mhclo",
@@ -321,6 +343,10 @@
      0.03,
      0.03
     ]
+   ],
+   [
+    "shoes01/shoes01.mhclo",
+    null
    ]
   ]
  }

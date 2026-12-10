@@ -1,20 +1,43 @@
-# Renders one shot: a character .blend, a set (HDRI), a camera, lip-sync and expression keys.
+# Renders one shot: the speaker's character .blend, the set (HDRI + props), anyone else in frame, a camera, lip-sync and expressions.
 # Run: blender -b <char.blend> -P shot.py -- <job.json>
-# job: { hdri, hdri_rot, frames, fps, out_dir, res:[w,h], speaking, cues:[{start,end,value}], expr, close, side, seed, still:[frame] }
+# job: { hdri, hdri_rot, frames, fps, out_dir, res:[w,h], kind: single|ots|two|chest|prop, close, side, yaw, expr,
+#        speaking, cues:[{start,end,value}], voice_offset, mouth, others:[{blend, pos:[x,y], yaw}], props:[{type, pos, yaw}],
+#        focus_prop, board:{image}, samples, still:[frame] }
+# World layout: the speaker stands at the origin facing -Y. Everyone else is placed around him by make.py.
 import bpy, sys, json, math, mathutils, random
 
+V = mathutils.Vector
 job = json.load(open(sys.argv[sys.argv.index('--') + 1:][0]))
 bpy.ops.preferences.addon_enable(module='bl_ext.user_default.mpfb')
 sc = bpy.context.scene
 fps = job.get('fps', 24)
 sc.render.fps = fps
 sc.frame_start = 1; sc.frame_end = job['frames']
+F = job['frames']
 rnd = random.Random(job.get('seed', 1))
 body = bpy.data.objects['Body']
+rig = next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
 keys = body.data.shape_keys.key_blocks
 hx, hy, hz = sc['head']
+kind = job.get('kind', 'single')
+own = list(bpy.data.objects)  # the speaker and everything built with him
+side = job.get('side', 1)
 
-# ---------- set: HDRI lights the face and is the background ----------
+
+def mat(name, rgb, rough=0.5, metal=0.0):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
+    return m
+
+
+def add(prim, loc, scale, m, **kw):
+    getattr(bpy.ops.mesh, 'primitive_' + prim + '_add')(location=loc, **kw)
+    o = bpy.context.object; o.scale = scale; o.data.materials.append(m)
+    return o
+
+
+# ---------- set: HDRI lights the faces and is the background ----------
 w = bpy.data.worlds.new('set'); sc.world = w; w.use_nodes = True
 nt = w.node_tree; bg = nt.nodes['Background']
 env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(job['hdri'])
@@ -23,68 +46,185 @@ mapn.inputs['Rotation'].default_value = (0, 0, math.radians(job.get('hdri_rot', 
 nt.links.new(coord.outputs['Generated'], mapn.inputs['Vector']); nt.links.new(mapn.outputs['Vector'], env.inputs['Vector'])
 nt.links.new(env.outputs['Color'], bg.inputs['Color']); bg.inputs['Strength'].default_value = job.get('hdri_strength', 0.8)
 
-# ---------- three-point light, game-cutscene style ----------
-head = mathutils.Vector((hx, hy, hz))
-def light(name, offset, energy, color, size):
-    l = bpy.data.lights.new(name, 'AREA'); l.energy = energy; l.color = color; l.size = size
-    o = bpy.data.objects.new(name, l); o.location = head + mathutils.Vector(offset); sc.collection.objects.link(o)
-    o.rotation_euler = (head - o.location).to_track_quat('-Z', 'Y').to_euler()
-side = job.get('side', 1)
-light('key', (-0.9 * side, -1.0, 0.45), job.get('key', 45), (1.0, 0.9, 0.8), 0.8)
-light('fill', (0.9 * side, -0.9, 0.0), job.get('fill', 12), (0.8, 0.86, 1.0), 1.2)
-light('rim', (0.5 * side, 0.9, 0.5), job.get('rim', 45), job.get('rim_color', (0.75, 0.82, 1.0)), 0.6)
+# ---------- the speaker turns a little toward whoever he talks to ----------
+mover = rig or body
+yaw0 = math.radians(job.get('yaw', 0))
+for f in range(1, F + 1, 12):  # idle sway so he is never frozen
+    mover.rotation_euler = (0, 0, yaw0 + math.radians(rnd.uniform(-1.2, 1.2)))
+    mover.keyframe_insert('rotation_euler', frame=f)
 
-# ---------- camera: chest-up or close, slight angle, slow push, tiny handheld drift ----------
-cd = bpy.data.cameras.new('cam'); cd.lens = job.get('lens', 70)
-cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam); sc.camera = cam
-cd.dof.use_dof = True; cd.dof.aperture_fstop = job.get('fstop', 2.0)
-close = job.get('close', False)
-dist = 0.95 if close else 1.35
-aim = head + mathutils.Vector((0, 0, -0.03 if close else -0.12))
-if job.get('aim') == 'chest':
-    aim = head + mathutils.Vector((0.0, 0, -0.33)); dist = 0.75
-elif 'HatCap' in bpy.data.objects:  # frame the whole jester hat, horns and bells
-    aim = aim + mathutils.Vector((0, 0, 0.07)); dist *= 1.15
-cd.dof.focus_distance = dist
-for f in (1, job['frames']):
-    k = (f - 1) / max(1, job['frames'] - 1)
-    d = dist * (1 - 0.05 * k)
-    cam.location = aim + mathutils.Vector((0.32 * side * d, -d, 0.03))
-    cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
-    cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
+# ---------- everyone else in frame (two-shots, over-the-shoulder) ----------
+others = []
+for k, o in enumerate(job.get('others', [])):
+    with bpy.data.libraries.load(o['blend'], link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = [x for x in dst.objects if x is not None]
+    col = bpy.data.collections.new(f'other{k}'); sc.collection.children.link(col)
+    for x in objs:
+        col.objects.link(x)
+    roots = [x for x in objs if x.parent is None and x.type in ('ARMATURE', 'MESH', 'EMPTY')]
+    for r in roots:
+        r.location = (o['pos'][0], o['pos'][1], 0); r.rotation_euler = (0, 0, math.radians(o.get('yaw', 180)))
+    ob = next((x for x in objs if x.name.startswith('Body')), None)
+    if ob and ob.data.shape_keys:  # a calm face, blinking now and then
+        kb = ob.data.shape_keys.key_blocks
+        for n, v in (('mouthSmileLeft', 0.15), ('mouthSmileRight', 0.1)):
+            if n in kb:
+                kb[n].value = v
+        f = rnd.randint(10, 40)
+        while f < F - 3:
+            for n in ('eyeBlinkLeft', 'eyeBlinkRight'):
+                if n in kb:
+                    for ff, vv in ((f - 1, 0), (f + 1, 1), (f + 3, 0)):
+                        kb[n].value = vv; kb[n].keyframe_insert('value', frame=ff)
+            f += rnd.randint(50, 90)
+    bpy.context.view_layer.update()
+    if ob:
+        top = max((ob.matrix_world @ v.co).z for v in ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh().vertices)
+        others.append({'pos': V((o['pos'][0], o['pos'][1], top - 0.12)), 'yaw': o.get('yaw', 180)})
 
-# a board the character holds up (whiteboard, clipboard, chart): job.board = {image, w, h, z, x}
+# ---------- props from the script ----------
+props = []
+for p in job.get('props', []):
+    x, y = p['pos']; t = p['type']
+    made = []
+    if t == 'fridge':
+        white = mat('fridge', (0.86, 0.86, 0.84), 0.25)
+        made.append(add('cube', (x, y, 0.92), (0.36, 0.34, 0.92), white))
+        made.append(add('cube', (x, y - 0.345, 1.24), (0.355, 0.006, 0.006), mat('seam', (0.1, 0.1, 0.1), 0.5)))
+        made.append(add('cylinder', (x + 0.27, y - 0.37, 1.45), (0.012, 0.012, 0.16), mat('handle', (0.7, 0.7, 0.72), 0.2, 1.0)))
+        made.append(add('cylinder', (x + 0.27, y - 0.37, 0.95), (0.012, 0.012, 0.2), mat('handle2', (0.7, 0.7, 0.72), 0.2, 1.0)))
+        for i, c in enumerate(((0.8, 0.1, 0.1), (0.1, 0.3, 0.8), (0.9, 0.7, 0.1))):
+            made.append(add('cube', (x - 0.15 + i * 0.1, y - 0.35, 1.6 - i * 0.07), (0.03, 0.006, 0.03), mat(f'magnet{i}', c, 0.4)))
+        p['center'] = V((x, y, 1.25)); p['size'] = 1.9
+    elif t == 'rope':
+        brass = mat('brass', (0.75, 0.55, 0.2), 0.25, 1.0); velvet = mat('velvet', (0.45, 0.01, 0.04), 0.8)
+        for dx in (-0.6, 0.6):
+            made.append(add('cylinder', (x + dx, y, 0.48), (0.03, 0.03, 0.48), brass))
+            made.append(add('uv_sphere', (x + dx, y, 0.98), (0.05, 0.05, 0.05), brass))
+        cu = bpy.data.curves.new('rope', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.022; cu.bevel_resolution = 4
+        sp = cu.splines.new('BEZIER'); sp.bezier_points.add(2)
+        for bp, q in zip(sp.bezier_points, ((x - 0.6, y, 0.92), (x, y, 0.72), (x + 0.6, y, 0.92))):
+            bp.co = q; bp.handle_left_type = bp.handle_right_type = 'AUTO'
+        ro = bpy.data.objects.new('rope', cu); sc.collection.objects.link(ro); cu.materials.append(velvet); made.append(ro)
+        p['center'] = V((x, y, 0.85)); p['size'] = 1.4
+    elif t == 'speaker':
+        made.append(add('cube', (x, y, 1.0), (0.14, 0.12, 0.22), mat('spk', (0.03, 0.03, 0.03), 0.6)))
+        for dz, rr in ((0.08, 0.07), (-0.09, 0.1)):
+            made.append(add('cylinder', (x, y - 0.121, 1.0 + dz), (rr, rr, 0.005), mat('cone', (0.12, 0.12, 0.12), 0.4), rotation=(math.pi / 2, 0, 0)))
+        for k2 in range(2):
+            made.append(add('cube', (x + 0.32 + k2 * 0.22, y, 0.92), (0.1, 0.07, 0.15), mat('ice', (0.85, 0.9, 0.95), 0.15)))
+        p['center'] = V((x + 0.15, y, 1.0)); p['size'] = 0.9
+    elif t == 'plant':
+        made.append(add('cylinder', (x, y, 0.2), (0.16, 0.16, 0.2), mat('pot', (0.55, 0.3, 0.2), 0.7)))
+        leaf = mat('leaf', (0.08, 0.3, 0.08), 0.6)
+        for k2 in range(9):
+            a = k2 * 2.4
+            made.append(add('uv_sphere', (x + 0.15 * math.cos(a), y + 0.15 * math.sin(a), 0.6 + 0.08 * (k2 % 3)), (0.05, 0.13, 0.3), leaf))
+        p['center'] = V((x, y, 0.6)); p['size'] = 1.0
+    props.append(p)
+
+if job.get('hide_speaker'):  # a cutaway to an object: nobody in the way
+    for o in own:
+        o.hide_render = True
+
+# ---------- a board the speaker holds up (whiteboard, clipboard, chart) ----------
 if job.get('board'):
     bd = job['board']
     img = bpy.data.images.load(bd['image'])
     m = bpy.data.materials.new('board'); m.use_nodes = True
     bs = m.node_tree.nodes['Principled BSDF']; tx = m.node_tree.nodes.new('ShaderNodeTexImage'); tx.image = img
     m.node_tree.links.new(tx.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = 0.35
-    bpy.ops.mesh.primitive_plane_add(size=1, location=(hx + bd.get('x', 0.05) * side, sc['face_front_y'] - 0.2, hz + bd.get('z', -0.27)))
+    bz = hz + bd.get('z', -0.27)
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(hx + bd.get('x', 0.05) * side, sc['face_front_y'] - 0.2, bz))
     pl = bpy.context.object; pl.scale = (bd.get('w', 0.34), bd.get('h', 0.25), 1)
     pl.rotation_euler = (math.radians(78), 0, math.radians(14 * side)); pl.data.materials.append(m)
     sol = pl.modifiers.new('thick', 'SOLIDIFY'); sol.thickness = 0.008
-    for f in range(1, job['frames'] + 1, 16):  # held by hand: a little drift
-        pl.location.z = hz + bd.get('z', -0.27) + rnd.uniform(-0.006, 0.006); pl.keyframe_insert('location', frame=f)
+    for f in range(1, F + 1, 16):  # held by hand: a little drift
+        pl.location.z = bz + rnd.uniform(-0.006, 0.006); pl.keyframe_insert('location', frame=f)
 
-# the character turns a little toward whoever he talks to (shot-reverse-shot eyelines)
-yaw = math.radians(job.get('yaw', 0))
+# ---------- three-point light, game-cutscene style ----------
+head = V((hx, hy, hz))
 
-# body idle sway so it is never frozen
-for f in range(1, job['frames'] + 1, 12):
-    body.rotation_euler = (0, 0, yaw + math.radians(rnd.uniform(-1.2, 1.2)))
-    body.keyframe_insert('rotation_euler', frame=f)
+
+def light(name, offset, energy, color, size, at=None):
+    at = at or head
+    l = bpy.data.lights.new(name, 'AREA'); l.energy = energy; l.color = color; l.size = size
+    o = bpy.data.objects.new(name, l); o.location = at + V(offset); sc.collection.objects.link(o)
+    o.rotation_euler = (at - o.location).to_track_quat('-Z', 'Y').to_euler()
+
+
+wide = kind in ('two', 'prop')
+k_e = 2.2 if wide else 1.0
+light('key', (-0.9 * side, -1.0, 0.45), job.get('key', 45) * k_e, (1.0, 0.9, 0.8), 0.8 * (2 if wide else 1))
+light('fill', (0.9 * side, -0.9, 0.0), job.get('fill', 12) * k_e, (0.8, 0.86, 1.0), 1.2 * (2 if wide else 1))
+light('rim', (0.5 * side, 0.9, 0.5), job.get('rim', 45), job.get('rim_color', (0.75, 0.82, 1.0)), 0.6)
+for k, o in enumerate(others):  # the others get their own key light so their faces read
+    facing_plus_y = abs(((o['yaw'] + 180) % 360) - 180) > 90
+    light(f'okey{k}', (0.6 * side, 1.0 if facing_plus_y else -1.0, 0.4), 30 * k_e, (1.0, 0.92, 0.85), 0.9, at=o['pos'])
+
+# ---------- camera ----------
+cd = bpy.data.cameras.new('cam'); cd.lens = job.get('lens', 70)
+cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam); sc.camera = cam
+cd.dof.use_dof = True; cd.dof.aperture_fstop = job.get('fstop', 2.0)
+close = job.get('close', False)
+hat = 'HatCap' in bpy.data.objects
+path = []  # (location, aim) at the first and last frame
+if kind == 'chest':
+    aim = head + V((job.get('print_aim', [0.0, -0.33])[0], 0, job.get('print_aim', [0.0, -0.33])[1]))
+    for d in (0.6, 0.54):
+        path.append((aim + V((0.08 * side * d, -d, 0.02)), aim))
+elif kind == 'ots' and others:
+    o = others[0]
+    # over the listener's shoulder: the camera sits on the speaker's eyeline, a little to the far side of the
+    # listener, so his shoulder is a soft edge of frame and never covers the face (tall listener or hat included)
+    aim0 = head + V((0, 0, -0.06 + (0.05 if hat else 0)))
+    lx = o['pos'].x - head.x
+    away = -1.0 if lx > 0 else 1.0
+    cz = max(aim0.z - 0.02, o['pos'].z - 0.2)
+    aim = aim0 + V((-away * 0.08, 0, 0))          # the speaker sits on the third away from the listener
+    for k2 in (0.0, 0.06):
+        loc = V((head.x + away * 0.1, head.y - 2.0, cz)); loc = loc + (aim - loc).normalized() * k2
+        path.append((loc, aim))
+    cd.lens = 58; cd.dof.aperture_fstop = 2.2
+elif kind == 'two' and others:
+    pts = [head] + [o['pos'] for o in others]
+    mid = sum(pts, V((0, 0, 0))) / len(pts); span = max((a - b).length for a in pts for b in pts)
+    aim = mid + V((0, 0, -0.32))  # knees up: feet (and the missing floor contact) stay out of frame
+    d = span * 1.1 + 1.5
+    for k2 in (0.0, 0.06):
+        path.append((aim + V((0.06 * side * d, -d * (1 - k2), 0.1)), aim))
+    cd.lens = 45; cd.dof.aperture_fstop = 5.6
+elif kind == 'prop' and props:
+    p = props[job.get('focus_prop', 0)]
+    aim = p['center']; d = p['size'] * 1.4
+    for k2 in (0.0, 0.08):
+        path.append((aim + V((0.18 * d, -d * (1 - k2), 0.15)), aim))
+    cd.lens = 40; cd.dof.aperture_fstop = 4.0
+else:
+    dist = 0.95 if close else 1.35
+    aim = head + V((0, 0, -0.03 if close else -0.12))
+    if hat:  # frame the jester hat, horns and bells
+        aim = aim + V((0, 0, 0.05)); dist *= 1.12
+    for k2 in (0.0, 0.05):
+        dd = dist * (1 - k2)
+        path.append((aim + V((0.32 * side * dd, -dd, 0.03)), aim))
+for f, (loc, aim) in zip((1, F), path):
+    cam.location = loc
+    cam.rotation_euler = (aim - loc).to_track_quat('-Z', 'Y').to_euler()
+    cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
+cd.dof.focus_distance = (path[0][1] - path[0][0]).length
 
 # ---------- face: expression + blinks + lip-sync ----------
 EXPR = {
     'neutral': {},
-    'calm': {'eyeBlinkLeft': 0.32, 'eyeBlinkRight': 0.32, 'browDownLeft': 0.25, 'browDownRight': 0.25, 'mouthSmileLeft': 0.08},
-    'smug': {'mouthSmileLeft': 0.55, 'mouthSmileRight': 0.15, 'eyeSquintLeft': 0.3, 'eyeSquintRight': 0.3, 'browDownRight': 0.3, 'eyeBlinkLeft': 0.2, 'eyeBlinkRight': 0.2},
-    'angry': {'browDownLeft': 0.9, 'browDownRight': 0.9, 'noseSneerLeft': 0.4, 'noseSneerRight': 0.4, 'mouthFrownLeft': 0.4, 'mouthFrownRight': 0.4, 'eyeSquintLeft': 0.3, 'eyeSquintRight': 0.3},
-    'shock': {'browInnerUp': 0.9, 'browOuterUpLeft': 0.8, 'browOuterUpRight': 0.8, 'eyeWideLeft': 0.8, 'eyeWideRight': 0.8, 'jawOpen': 0.18},
-    'sad': {'browInnerUp': 0.8, 'mouthFrownLeft': 0.6, 'mouthFrownRight': 0.6, 'eyeBlinkLeft': 0.2, 'eyeBlinkRight': 0.2},
-    'flirty': {'mouthSmileLeft': 0.45, 'mouthSmileRight': 0.35, 'eyeSquintLeft': 0.35, 'eyeSquintRight': 0.35, 'browOuterUpLeft': 0.35, 'eyeBlinkLeft': 0.15, 'eyeBlinkRight': 0.15},
-    'disgust': {'noseSneerLeft': 0.7, 'noseSneerRight': 0.7, 'mouthUpperUpLeft': 0.5, 'mouthUpperUpRight': 0.5, 'browDownLeft': 0.5, 'browDownRight': 0.5},
+    'calm': {'eyeBlinkLeft': 0.12, 'eyeBlinkRight': 0.12, 'mouthSmileLeft': 0.22, 'mouthSmileRight': 0.14, 'browDownLeft': 0.1, 'browDownRight': 0.1},
+    'smug': {'mouthSmileLeft': 0.5, 'mouthSmileRight': 0.15, 'eyeSquintLeft': 0.25, 'eyeSquintRight': 0.25, 'browDownRight': 0.25, 'eyeBlinkLeft': 0.12, 'eyeBlinkRight': 0.12},
+    'angry': {'browDownLeft': 0.8, 'browDownRight': 0.8, 'noseSneerLeft': 0.25, 'noseSneerRight': 0.25, 'mouthFrownLeft': 0.3, 'mouthFrownRight': 0.3, 'eyeSquintLeft': 0.25, 'eyeSquintRight': 0.25},
+    'shock': {'browInnerUp': 0.85, 'browOuterUpLeft': 0.7, 'browOuterUpRight': 0.7, 'eyeWideLeft': 0.7, 'eyeWideRight': 0.7, 'jawOpen': 0.12},
+    'sad': {'browInnerUp': 0.7, 'mouthFrownLeft': 0.45, 'mouthFrownRight': 0.45, 'eyeBlinkLeft': 0.2, 'eyeBlinkRight': 0.2},
+    'flirty': {'mouthSmileLeft': 0.4, 'mouthSmileRight': 0.3, 'eyeSquintLeft': 0.3, 'eyeSquintRight': 0.3, 'browOuterUpLeft': 0.3, 'eyeBlinkLeft': 0.1, 'eyeBlinkRight': 0.1},
+    'disgust': {'noseSneerLeft': 0.5, 'noseSneerRight': 0.5, 'mouthUpperUpLeft': 0.3, 'mouthUpperUpRight': 0.3, 'browDownLeft': 0.45, 'browDownRight': 0.45},
 }
 expr = EXPR.get(job.get('expr', 'neutral'), {})
 for name, v in expr.items():
@@ -92,21 +232,32 @@ for name, v in expr.items():
         keys[name].value = v
         keys[name].keyframe_insert('value', frame=1)
 
+
 def key(name, frame, value):
     if name in keys:
         keys[name].value = value; keys[name].keyframe_insert('value', frame=frame)
 
+
 base_blink = expr.get('eyeBlinkLeft', 0)
 f = rnd.randint(int(fps * 0.6), int(fps * 2.2))
-while f < job['frames'] - 3:
+while f < F - 3:
     for n in ('eyeBlinkLeft', 'eyeBlinkRight'):
         key(n, f - 1, base_blink); key(n, f + 1, 1.0); key(n, f + 3, base_blink)
     f += rnd.randint(int(fps * 2.0), int(fps * 4.0))
 
-# Rhubarb mouth shapes -> Meta visemes (each cue eases in and out)
-VIS = {'A': ('viseme_PP', 1.0), 'B': ('viseme_kk', 0.8), 'C': ('viseme_E', 0.9), 'D': ('viseme_aa', 1.0),
-       'E': ('viseme_O', 0.9), 'F': ('viseme_U', 0.9), 'G': ('viseme_FF', 1.0), 'H': ('viseme_nn', 0.9), 'X': ('viseme_sil', 0.0)}
+# head: small nods and turns while talking, a slow drift while listening
+if rig and 'head' in rig.pose.bones:
+    hb = rig.pose.bones['head']; hb.rotation_mode = 'XYZ'
+    amp = 2.4 if job.get('speaking') else 1.0
+    for f in range(1, F + 1, 9 if job.get('speaking') else 18):
+        hb.rotation_euler = (math.radians(rnd.uniform(-amp, amp)), math.radians(rnd.uniform(-amp, amp)), math.radians(rnd.uniform(-amp, amp) * 0.6))
+        hb.keyframe_insert('rotation_euler', frame=f)
+
+# Rhubarb mouth shapes -> Meta visemes (each cue eases in and out); kept soft so teeth don't read as a grimace
+VIS = {'A': ('viseme_PP', 0.9), 'B': ('viseme_kk', 0.6), 'C': ('viseme_E', 0.55), 'D': ('viseme_aa', 0.85),
+       'E': ('viseme_O', 0.8), 'F': ('viseme_U', 0.8), 'G': ('viseme_FF', 0.8), 'H': ('viseme_nn', 0.7), 'X': ('viseme_sil', 0.0)}
 used = sorted({v[0] for v in VIS.values()})
+mouth = job.get('mouth', 0.85)
 if job.get('speaking'):
     t0 = job.get('voice_offset', 0.0)
     for n in used:
@@ -116,11 +267,12 @@ if job.get('speaking'):
         if amt <= 0:
             continue
         s = 1 + (c['start'] + t0) * fps; e = 1 + (c['end'] + t0) * fps
-        a = max(1, s - 2); b = min(job['frames'], e + 2)
-        key(n, round(a), 0.0); key(n, round(s + 0.5), amt * job.get('mouth', 1.0)); key(n, round(max(s + 1, e - 0.5)), amt * 0.9 * job.get('mouth', 1.0)); key(n, round(b), 0.0)
-        # a little jaw with open shapes for life
-        if c['value'] in 'DCE':
-            key('jawOpen', round(s), expr.get('jawOpen', 0) + 0.12); key('jawOpen', round(b), expr.get('jawOpen', 0))
+        a = max(1, s - 2); b = min(F, e + 2)
+        if a >= F:
+            break
+        key(n, round(a), 0.0); key(n, round(s + 0.5), amt * mouth); key(n, round(max(s + 1, e - 0.5)), amt * 0.9 * mouth); key(n, round(b), 0.0)
+        if c['value'] in 'DE':
+            key('jawOpen', round(s), expr.get('jawOpen', 0) + 0.1); key('jawOpen', round(b), expr.get('jawOpen', 0))
 
 # ---------- render ----------
 eng = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items]
@@ -130,19 +282,18 @@ try:
 except Exception:
     pass
 # CPU speed: no screen-space ray tracing, light shadows only (the HDRI gives soft fill without shadow maps)
-for attr, val in (('use_raytracing', False), ('shadow_ray_count', 1), ('shadow_step_count', 2), ('use_shadow_jitter_viewport', False),
-                  ('volumetric_tile_size', '16'), ('use_volumetric_shadows', False), ('fast_gi_method', 'GLOBAL_ILLUMINATION')):
+for attr, val in (('use_raytracing', False), ('shadow_ray_count', 1), ('shadow_step_count', 2), ('use_volumetric_shadows', False)):
     if hasattr(sc.eevee, attr) and job.get('fast', True):
         try:
             setattr(sc.eevee, attr, val)
         except Exception:
             pass
 if job.get('fast', True):
-    sc.world.sun_threshold = 1000.0 if hasattr(sc.world, 'sun_threshold') else 0
+    if hasattr(sc.world, 'sun_threshold'):
+        sc.world.sun_threshold = 1000.0
     for o in sc.objects:
-        if o.type == 'LIGHT':
-            if hasattr(o.data, 'use_shadow_jitter'):
-                o.data.use_shadow_jitter = False
+        if o.type == 'LIGHT' and hasattr(o.data, 'use_shadow_jitter'):
+            o.data.use_shadow_jitter = False
 sc.view_settings.view_transform = 'AgX'
 try:
     sc.view_settings.look = job.get('look', 'AgX - Medium High Contrast')

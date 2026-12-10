@@ -12,7 +12,7 @@ Steps, all free and on this machine:
   5. one MP4: PS2 finish (soft low-res look), yellow subtitles, voices mixed, metadata stripped
 --plan stops after step 3 and prints the shot list (free check before a long render).
 """
-import argparse, json, os, re, subprocess, sys, wave, hashlib, shutil, concurrent.futures as cf
+import argparse, json, math, os, re, subprocess, sys, wave, hashlib, shutil, concurrent.futures as cf
 from pathlib import Path
 
 import numpy as np
@@ -80,7 +80,13 @@ def font(name, size):
 
 
 def make_board(text, out, chart=True):
-    """A dry-erase board in marker: the rater's numbers and theories."""
+    """A dry-erase board in marker: the rater's numbers and theories. text: a string or a list of lines (newest last)."""
+    if isinstance(text, list):
+        num = lambda t: bool(re.fullmatch(r"[\d.']+", t))
+        if len(text) > 1 and num(text[-2]) and num(text[-1]):  # an older number crossed out, the new one under it
+            return make_board_two(text[-2], text[-1], out)
+        text = text[-1] if text else ''
+
     from PIL import Image, ImageDraw
     W, H = 1100, 800
     im = Image.new('RGB', (W, H), (240, 242, 240)); d = ImageDraw.Draw(im)
@@ -111,6 +117,19 @@ def make_board(text, out, chart=True):
     return out
 
 
+def make_board_two(old, new, out):
+    from PIL import Image, ImageDraw
+    W, H = 1100, 800
+    im = Image.new('RGB', (W, H), (240, 242, 240)); d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, W - 1, H - 1), outline=(150, 150, 155), width=22)
+    f1 = font('PermanentMarker-Regular.ttf', 150); f2 = font('PermanentMarker-Regular.ttf', 260)
+    w = d.textlength(old, font=f1); d.text(((W - w) / 2, 60), old, fill=(25, 30, 120), font=f1)
+    d.line(((W - w) / 2 - 20, 150, (W + w) / 2 + 20, 120), fill=(200, 16, 46), width=16)
+    w = d.textlength(new, font=f2); d.text(((W - w) / 2, 300), new, fill=(200, 16, 46), font=f2)
+    im.save(out)
+    return out
+
+
 def make_print(design, tee_dark, out):
     """The tee's front print from the script's shirt line: quoted words, small, on the wearer's left chest."""
     from PIL import Image, ImageDraw
@@ -130,6 +149,12 @@ def make_print(design, tee_dark, out):
                 d.polygon([(cx - 22, y + 70), (cx + dx, y + 30 + dy), (cx + 22, y + 70)], fill=red if dx == 0 else ink)
                 d.ellipse((cx + dx - 9, y + 21 + dy, cx + dx + 9, y + 39 + dy), fill=ink)
             d.rectangle((cx - 40, y + 66, cx + 40, y + 80), fill=red); y += 110
+    if not quotes:  # no product line in this video: the small jester crest only
+        red = (200, 16, 46, 255); y = 230
+        for dx, dy in ((-50, -10), (0, -30), (50, -10)):
+            d.polygon([(cx - 22, y + 70), (cx + dx, y + 30 + dy), (cx + 22, y + 70)], fill=red if dx == 0 else ink)
+            d.ellipse((cx + dx - 9, y + 21 + dy, cx + dx + 9, y + 39 + dy), fill=ink)
+        d.rectangle((cx - 40, y + 66, cx + 40, y + 80), fill=red)
     im.save(out)
     return out, quotes
 
@@ -195,45 +220,108 @@ def who_in(text, default='jester'):
     return min(hits)[1] if hits else default
 
 
+PROP_WORDS = [('fridge', 'fridge'), ('velvet', 'rope'), ('rope', 'rope'), ('cord', 'rope'), ('speaker', 'speaker'),
+              ('bags of ice', 'speaker'), ('houseplant', 'plant'), ('plant', 'plant')]
+NUM_WORDS = {w: str(i) for i, w in enumerate(ONES)}
+
+
+def board_numbers(text):
+    """Numbers the rater says or writes: digits, heights, and number words at the start of a line ('six. strong frame.')."""
+    found = re.findall(r"\d+'\d+|\d+\.\d+|\b\d+\b", text)
+    m = re.match(r"\s*(\w+)[.!]", text.lower())
+    if not found and m and m.group(1) in NUM_WORDS:
+        found = [NUM_WORDS[m.group(1)]]
+    return found
+
+
 def plan(script, cast):
+    """Beats -> shots. Staging like a game cutscene: a wide opener, over-the-shoulder shots and singles in turn,
+    cutaways to the props the joke is about, a chest insert for the shirt, the payoff in a close single."""
     lines = list(script['skit']['lines'])
     shirt = script.get('shirt') or {}
     design = shirt.get('design', '')
     has_print = bool(design) and not re.search(r'\b(none|no product)\b', design.lower())
+    beats = script['beats']
     order = []
-    for b in script['beats']:
-        w = b.get('who') or who_in(b['show'])
+    for b in beats:
+        w = b.get('who') or who_in(b['show'], None)
         if w in cast and w not in order:
             order.append(w)
     side = {w: (1 if i % 2 == 0 else -1) for i, w in enumerate(order)}
-    board_text = None
+    text_all = (script['skit'].get('set', '') + ' ' + ' '.join(b['show'] for b in beats)).lower()
+    props = []
+    for word, kind in PROP_WORDS:
+        if word in text_all and kind not in props:
+            props.append(kind)
+    board = []       # what is written on the rater's board so far (newest last)
+    shown_prop = set()
     shots = []
-    for b in script['beats']:
+    last_speaker = None
+    for bi, b in enumerate(beats):
         show = b['show']; low = show.lower()
-        if b.get('say'):
+        say = b.get('say')
+        if say:
             who = b['who']
-            ln = next((l for l in lines if l['who'] == who and l['text'].strip().lower() == b['say'].strip().lower()), None)
+            ln = next((l for l in lines if l['who'] == who and l['text'].strip().lower() == say.strip().lower()), None)
             if ln:
                 lines.remove(ln)
             expr = (ln or {}).get('expr', 'neutral'); close = (ln or {}).get('close', False)
             if has_print and who == 'jester' and 'chest' in low:
-                shots.append({'who': 'jester', 'aim': 'chest', 'dur': 0.9, 'expr': 'calm', 'side': side.get('jester', 1)})
-            shot = {'who': who, 'say': b['say'], 'expr': expr, 'close': close}
+                shots.append({'who': 'jester', 'kind': 'chest', 'dur': 0.9, 'expr': 'calm'})
+            # cut to the object the line is about, once (the fridge before "six. strong frame.")
+            for word, kind in PROP_WORDS:
+                if word in low and kind in ('fridge', 'plant') and kind not in shown_prop and who == 'rater':
+                    shots.append({'who': who, 'kind': 'prop', 'prop': kind, 'dur': 0.8, 'expr': 'neutral'})
+                    shown_prop.add(kind)
+            shot = {'who': who, 'say': say, 'expr': expr, 'close': close}
         elif has_print and ('chest' in low or 'print' in low):
-            shots.append({'who': 'jester', 'aim': 'chest', 'dur': min(1.4, max(0.9, b.get('dur', 1.2))), 'expr': 'calm', 'side': side.get('jester', 1)})
+            shots.append({'who': 'jester', 'kind': 'chest', 'dur': min(1.3, max(0.9, b.get('dur', 1.2))), 'expr': 'calm'})
             continue
         else:
+            hit = next((k for w, k in PROP_WORDS if w in low and k in ('fridge', 'plant')), None)
+            if hit and hit not in shown_prop:
+                shots.append({'who': who_in(show), 'kind': 'prop', 'prop': hit, 'dur': min(1.4, max(0.9, b.get('dur', 1.2))), 'expr': 'neutral'})
+                shown_prop.add(hit)
+                continue
             who = who_in(show)
             shot = {'who': who, 'expr': 'shock' if who == 'rater' else 'calm', 'close': False, 'dur': min(1.8, max(1.0, b.get('dur', 1.5)))}
-        if who == 'rater' and any(k in low for k in ('board', 'chart', 'clipboard', 'graph')):
-            q = re.findall(r"'([^']{1,40})'", show)
-            nums = re.findall(r"\d+'\d+|\d+\.\d+", show) or re.findall(r"\d+'\d+|\d+\.\d+", b.get('say', ''))
-            board_text = (q[0] if q else (nums[-1] if nums else (board_text or '')))
-        if who == 'rater' and board_text is not None:
-            shot['board'] = board_text; shot['close'] = False  # the board has to be in frame
-        shot['side'] = side.get(who, 1)
+        # who is he talking to: the last other speaker, else the next one
+        partner = last_speaker if last_speaker and last_speaker != shot['who'] else next(
+            (x.get('who') for x in beats[bi + 1:] if x.get('who') and x.get('who') != shot['who']), None)
+        named = [v for k, v in NAMES if say and re.search(r'\b' + k + r'\b', say.lower()) and v != shot['who']]
+        if named:
+            partner = named[0]                                       # "jester. you're good." is said to the jester
+        if partner not in cast:
+            partner = next((w for w in order if w != shot['who']), None)
+        shot['partner'] = partner
+        if not shots and partner:
+            shot['kind'] = 'two'                                    # the opener sets the room
+        elif not say and len({w for k, w in NAMES if k in low}) >= 2 and partner:
+            shot['kind'] = 'two'                                    # action between people (the rope opens, he walks in)
+        elif shot.get('close') or not partner:
+            shot['kind'] = 'single'
+        else:
+            prev_kind = shots[-1].get('kind') if shots else None
+            shot['kind'] = 'ots' if prev_kind != 'ots' and say else 'single'
+        if shot['who'] == 'rater':
+            if any(k in low for k in ('board', 'chart', 'clipboard', 'graph', 'whiteboard')) or board:
+                q = re.findall(r"'([^']{1,40})'", show)
+                new = q[:1] or board_numbers(show) or board_numbers(say or '')
+                for t in new:
+                    if t not in board:
+                        board.append(t)
+                shot['board'] = list(board[-2:]) if board else []
+                if shot['kind'] == 'single':
+                    shot['close'] = False                          # the board has to be in frame
+        shot['side'] = side.get(shot['who'], 1)
         shots.append(shot)
-    return shots, has_print, design
+        if say:
+            last_speaker = shot['who']
+    if shots and shots[-1].get('say'):
+        shots[-1]['kind'] = 'single'                                # the payoff lands on a face
+    for s in shots:
+        s.setdefault('side', side.get(s['who'], 1))
+    return shots, has_print, design, props
 
 
 # ---------------------------------------------------------------- main
@@ -242,7 +330,7 @@ def main():
     ap.add_argument('scripts'); ap.add_argument('--vid'); ap.add_argument('--out', required=True)
     ap.add_argument('--plan', action='store_true'); ap.add_argument('--fps', type=int, default=24)
     ap.add_argument('--workers', type=int, default=2); ap.add_argument('--samples', type=int, default=3)
-    ap.add_argument('--res', default='432x768')
+    ap.add_argument('--res', default='540x960')
     ap.add_argument('--only', help='re-render only these shot numbers (e.g. 1,4) and keep the rest, then re-assemble')
     a = ap.parse_args()
     data = json.loads(Path(a.scripts).read_text())
@@ -263,7 +351,7 @@ def main():
     else:
         print('WARNING: jester.py not found, lint skipped (set JESTER_TOOL)')
 
-    shots, has_print, design = plan(script, cast)
+    shots, has_print, design, props = plan(script, cast)
     hdri, rot0, rim = pick_set(script['skit'].get('set', ''))
 
     # 2. voices + mouths
@@ -286,26 +374,31 @@ def main():
     (out / 'shots.json').write_text(json.dumps(shots, indent=1))
     print(f'{len(shots)} shots, {total:.1f} s (script says {script.get("seconds")} s), set {hdri}')
     for i, s in enumerate(shots):
-        print(f"  {i:2d} {s['start']:5.2f}+{s['dur']:.2f} {s['who']:8} {s.get('aim', 'close' if s.get('close') else 'mid'):6} {s['expr']:8} {s.get('board', ''):12} {s.get('say', '')}")
+        k = s.get('kind', 'single') + ('-close' if s.get('close') else '') + (':' + s['prop'] if s.get('prop') else '')
+        print(f"  {i:2d} {s['start']:5.2f}+{s['dur']:.2f} {s['who']:8} {k:13} {str(s.get('partner') or ''):8} {s['expr']:8} {'/'.join(s.get('board') or []):12} {s.get('say', '')}")
+    print('  props:', ', '.join(props) or 'none')
     if a.plan:
         return
 
-    # 3. characters (the jester wears this video's shirt)
-    jv = {}
+    # 3. characters (the jester wears this video's shirt; with no product in the script, a small crest)
     if has_print:
         tee, dark = tee_from(design)
         pr, quotes = make_print(design, dark, str(out / 'print.png'))
-        jv = {'clothes': [[cast['jester']['clothes'][0][0], list(tee)]], 'print': pr, 'print_size': [0.34, 0.28]}
     else:
-        jv = {'clothes': [[cast['jester']['clothes'][0][0], [0.035, 0.035, 0.04]]], 'print': None}
-    blends = {}
-    for w in sorted({s['who'] for s in shots}):
-        blends[w] = char_blend(cast, w, jv if w == 'jester' else None)
+        tee, dark = (0.035, 0.035, 0.04), True
+        pr, quotes = make_print('', dark, str(out / 'print.png'))
+    jv = {'clothes': [[cast['jester']['clothes'][0][0], list(tee), 'top']] + cast['jester']['clothes'][1:], 'print': pr, 'print_size': [0.34, 0.28]}
+    needed = {s['who'] for s in shots} | {s['partner'] for s in shots if s.get('partner')}
+    blends = {w: char_blend(cast, w, jv if w == 'jester' else None) for w in sorted(needed) if w in cast}
 
-    # 4. shots
+    # 4. shots: the speaker stands at the origin facing -Y; the partner and props are placed around him per shot kind
     W, H = map(int, a.res.split('x'))
     jobs = []
     only = {int(x) for x in a.only.split(',')} if a.only else None
+
+    def yaw_to(frm, to):
+        return math.degrees(math.atan2(to[0] - frm[0], -(to[1] - frm[1])))
+
     for i, s in enumerate(shots):
         d = out / f'shot_{i:02d}'
         if only is not None and i not in only:
@@ -314,9 +407,38 @@ def main():
             shutil.rmtree(d)
         d.mkdir()
         frames = max(2, round(s['dur'] * a.fps))
-        job = {'hdri': str(ASSETS / 'hdri' / f'{hdri}.hdr'), 'hdri_rot': rot0 + (0 if s['side'] > 0 else 150), 'frames': frames,
+        sd = s['side']; kind = s.get('kind', 'single')
+        job = {'hdri': str(ASSETS / 'hdri' / f'{hdri}.hdr'), 'hdri_rot': rot0 + (0 if sd > 0 else 150), 'frames': frames,
                'fps': a.fps, 'out_dir': str(d), 'res': [W, H], 'expr': s['expr'], 'close': s.get('close', False),
-               'side': s['side'], 'yaw': -9 * s['side'], 'seed': i + 7, 'samples': a.samples, 'aim': s.get('aim')}
+               'side': sd, 'yaw': -9 * sd, 'seed': i + 7, 'samples': a.samples, 'kind': kind}
+        partner = s.get('partner')
+        if kind == 'two' and partner in blends:
+            pp = (0.66 * sd, 0.22)
+            job['yaw'] = yaw_to((0, 0), pp) * 0.3                   # both cheat open to the camera (3/4, not profile)
+            job['others'] = [{'blend': blends[partner], 'pos': list(pp), 'yaw': yaw_to(pp, (0, 0)) * 0.5}]
+        elif kind == 'ots' and partner in blends:
+            job['yaw'] = 0
+            lp = (-0.44 * sd, -0.95)
+            job['others'] = [{'blend': blends[partner], 'pos': list(lp), 'yaw': yaw_to(lp, (0, 0))}]
+        elif kind == 'ots':
+            job['kind'] = 'single'
+        if kind == 'chest':
+            job['print_aim'] = [0.068, -0.225] if has_print else [0.07, -0.22]
+        # the set's props stand behind the speaker so they read in every angle; the cutaway frames one
+        placed = []
+        for p in props:
+            if p == 'fridge':
+                placed.append({'type': 'fridge', 'pos': [-0.85 * sd, 0.6]})
+            elif p == 'rope':
+                placed.append({'type': 'rope', 'pos': [0.55 * sd, 0.85]})
+            elif p == 'speaker' and s['who'] == 'jester':
+                placed.append({'type': 'speaker', 'pos': [0.42 * sd, -0.08]})
+            elif p == 'plant':
+                placed.append({'type': 'plant', 'pos': [0.7 * sd, 0.5]})
+        if kind == 'prop':
+            placed = [q for q in placed if q['type'] == s.get('prop')] or [{'type': s.get('prop'), 'pos': [0, 0.6]}]
+            job['focus_prop'] = 0; job['hide_speaker'] = True
+        job['props'] = placed
         if rim:
             job['rim_color'] = rim
         if s.get('cues'):
@@ -359,15 +481,15 @@ def main():
         return f'{h}:{m:02d}:{sec:05.2f}'
     ass = ['[Script Info]', 'ScriptType: v4.00+', 'PlayResX: 1080', 'PlayResY: 1920', '', '[V4+ Styles]',
            'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-           'Style: Sub,Liberation Sans,62,&H0000E6FF,&H0000E6FF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,4.5,2,2,90,90,300,1',
+           'Style: Sub,Liberation Sans,72,&H0000E6FF,&H0000E6FF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,4.5,2,2,90,90,300,1',
            '', '[Events]', 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
     for s in shots:
         if s.get('say'):
             ass.append(f"Dialogue: 0,{ts(s['start'] + 0.04)},{ts(s['start'] + s['dur'] - 0.02)},Sub,,0,0,0,,{s['say']}")
     (out / 'subs.ass').write_text('\n'.join(ass) + '\n')
     final = out / f"{script.get('vid', 'cutscene')}.mp4"
-    vf = ('scale=432:768:flags=bilinear,scale=1080:1920:flags=bicubic,eq=contrast=1.06:saturation=1.12,'
-          f"unsharp=5:5:0.35,ass={out / 'subs.ass'}")
+    vf = ('scale=1080:1920:flags=lanczos,eq=contrast=1.05:saturation=1.1,'
+          f"unsharp=5:5:0.45,ass={out / 'subs.ass'}")
     run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(a.fps), '-i', str(seq / '%05d.jpg'), '-i', str(out / 'mix.wav'),
          '-vf', vf, '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', '30',
          '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-shortest',

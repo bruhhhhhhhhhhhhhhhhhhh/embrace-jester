@@ -32,16 +32,40 @@ info['tongue'] = 'tongue01/tongue01.mhclo'
 info['hair'] = '' if spec.get('jester_hat') else spec.get('hair', '')
 info['skin_mhmat'] = spec['skin']
 info['skin_material_type'] = 'MAKESKIN'
-info['clothes'] = [c for c, _ in spec.get('clothes', [])]
+info['clothes'] = [c[0] for c in spec.get('clothes', [])]
+info['rig'] = 'game_engine'
 s = HumanService.get_default_deserialization_settings()
 s['subdiv_levels'] = 0
 bm = HumanService.deserialize_from_dict(info, s)
 FaceService.load_targets(bm, load_microsoft_visemes=False, load_meta_visemes=True, load_arkit_faceunits=True)
 FaceService.interpolate_targets(bm)
 bm.name = 'Body'
+rig = bm.parent if bm.parent and bm.parent.type == 'ARMATURE' else next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
 
 
-def tint(obj, rgb, hair=False):
+def aim_bone(pb, target):
+    """Turn a pose bone (about its head) so it points along target (armature space)."""
+    bpy.context.view_layer.update()
+    M = pb.matrix.copy(); head = M.translation.copy()
+    cur = (pb.tail - pb.head).normalized()
+    R = cur.rotation_difference(mathutils.Vector(target).normalized()).to_matrix().to_4x4()
+    pb.matrix = mathutils.Matrix.Translation(head) @ R @ mathutils.Matrix.Translation(-head) @ M
+    bpy.context.view_layer.update()
+
+
+if rig:
+    # relaxed standing pose instead of the A-pose: arms hang by the sides, elbows a little bent
+    P = rig.pose.bones
+    for sx, s_ in ((1, 'l'), (-1, 'r')):
+        if f'upperarm_{s_}' in P:
+            aim_bone(P[f'upperarm_{s_}'], (0.16 * sx, 0.03, -1.0))
+            aim_bone(P[f'lowerarm_{s_}'], (0.07 * sx, -0.32, -1.0))
+            aim_bone(P[f'hand_{s_}'], (0.02 * sx, -0.25, -1.0))
+    bpy.context.view_layer.update()
+
+
+def tint(obj, rgb, hair=False, region=None):
+    """Recolour a MakeHuman texture: flat colour with the cloth's folds; region='top' recolours only the shirt part of a shirt+jeans atlas."""
     for slot in obj.material_slots:
         m = slot.material
         if not m:
@@ -63,9 +87,29 @@ def tint(obj, rgb, hair=False):
             nt.links.new(bw.outputs['Val'], mr.inputs['Value'])
             mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1
             mix.inputs['A'].default_value = col; nt.links.new(mr.outputs['Result'], mix.inputs['B'])
-            nt.links.new(mix.outputs['Result'], b.inputs['Base Color'])
-            # keep the texture's cut-outs (hair strands, see-through glasses lenses); blended, not dithered: no grain at low samples
-            nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
+            out = mix.outputs['Result']
+            if region:  # recolour only these UV rectangles of the atlas (the shirt); jeans keep their own colour
+                rects = {'top': [[0, 0.58, 1, 1]], 'top+sleeves': [[0, 0.58, 1, 1], [0.855, 0, 1, 1]],
+                         'female-tee': [[0, 0.58, 1, 1], [0.72, 0.08, 1, 0.38]]}.get(region, region)
+                uv = nt.nodes.new('ShaderNodeTexCoord'); sx = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(uv.outputs['UV'], sx.inputs['Vector'])
+
+                def cmp(sock, op, val):
+                    n = nt.nodes.new('ShaderNodeMath'); n.operation = op; n.inputs[1].default_value = val; nt.links.new(sock, n.inputs[0]); return n.outputs[0]
+
+                def both(a_, b_, op='MULTIPLY'):
+                    n = nt.nodes.new('ShaderNodeMath'); n.operation = op; nt.links.new(a_, n.inputs[0]); nt.links.new(b_, n.inputs[1]); return n.outputs[0]
+                mask = None
+                for u0, v0, u1, v1 in rects:
+                    r = both(both(cmp(sx.outputs['X'], 'GREATER_THAN', u0 - 1e-4), cmp(sx.outputs['X'], 'LESS_THAN', u1 + 1e-4)),
+                             both(cmp(sx.outputs['Y'], 'GREATER_THAN', v0 - 1e-4), cmp(sx.outputs['Y'], 'LESS_THAN', v1 + 1e-4)))
+                    mask = r if mask is None else both(mask, r, 'MAXIMUM')
+                sel = nt.nodes.new('ShaderNodeMix'); sel.data_type = 'RGBA'
+                nt.links.new(mask, sel.inputs['Factor']); nt.links.new(t.outputs['Color'], sel.inputs['A']); nt.links.new(out, sel.inputs['B'])
+                out = sel.outputs['Result']
+            nt.links.new(out, b.inputs['Base Color'])
+            # keep the texture's cut-outs only where they matter (hair strands, see-through lenses); blended, not dithered
+            if hair or 'glass' in m.name.lower():
+                nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
             if hasattr(new, 'surface_render_method') and (hair or 'glass' in m.name.lower()):
                 new.surface_render_method = 'BLENDED'
         else:
@@ -118,15 +162,16 @@ def solid_mat(name, rgb, rough=0.5, metal=0.0):
 
 
 children = [o for o in bpy.data.objects if o.parent == bm or o.name.startswith('Human.')]
-clothes_tints = {os.path.basename(c).split('.')[0]: t for c, t in spec.get('clothes', [])}
+clothes_tints = {os.path.basename(c[0]).split('.')[0]: c[1:] for c in spec.get('clothes', [])}
 for o in children:
     low = o.name.lower()
     if 'high-poly' in low or 'low-poly' in low:  # eyes: real iris texture
         eye_png = os.path.join(D, 'eyes', 'materials', spec.get('eyes', 'brown') + '_eye.png')
         o.data.materials.clear(); o.data.materials.append(image_mat('eyes', eye_png, 0.15))
-    for key, rgb in clothes_tints.items():
+    for key, extra in clothes_tints.items():
+        rgb = extra[0] if extra else None
         if key.lower() in low and rgb:
-            tint(o, rgb)
+            tint(o, rgb, region=extra[1] if len(extra) > 1 else None)
     if spec.get('hair') and os.path.basename(spec['hair']).split('.')[0] in low:
         if spec.get('hair_tint'):
             tint(o, spec['hair_tint'], hair=True)
@@ -148,6 +193,18 @@ front_y = min(v.y for v in head_vs)  # face points to -Y
 bpy.context.scene['head'] = [hx, hy, top - 0.12]
 bpy.context.scene['face_front_y'] = front_y
 
+def fabric(m):
+    """Felt: fine fibre bump and a soft sheen, so the hat reads as cloth, not plastic."""
+    nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 900; n.inputs['Detail'].default_value = 6
+    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.25
+    nt.links.new(n.outputs['Fac'], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
+    for nm, v in (('Sheen Weight', 0.8), ('Sheen Roughness', 0.4), ('Specular IOR Level', 0.15)):
+        if nm in b.inputs:
+            b.inputs[nm].default_value = v
+    return m
+
+
 def tube(name, pts, radii, mat, res=6):
     """A smooth tapered tube along a bezier through pts (padded fabric look)."""
     cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 1.0; cu.bevel_resolution = res
@@ -163,8 +220,8 @@ def tube(name, pts, radii, mat, res=6):
 if spec.get('jester_hat'):
     # Cloth jester hat: a snug coif over the skull and three soft tapered horns that flop outward, bells on the tips.
     V = mathutils.Vector
-    black = solid_mat('hat_black', (0.015, 0.015, 0.017), 0.75)
-    red = solid_mat('hat_red', (0.42, 0.01, 0.03), 0.7)
+    black = fabric(solid_mat('hat_black', (0.02, 0.02, 0.022), 0.85))
+    red = fabric(solid_mat('hat_red', (0.42, 0.01, 0.03), 0.8))
     gold = solid_mat('bell_gold', (0.8, 0.6, 0.25), 0.25, 0.9)
     skull = [v for v in vs if v.z > top - 0.1]
     ys = [v.y for v in skull]; xs = [v.x for v in skull]
@@ -228,6 +285,12 @@ if spec.get('print'):
 # everything we added rides with the body (sway, turns)
 for o in bpy.data.objects:
     if o.name.split('.')[0] in ('HatCap', 'HatBand', 'Horn', 'Sphere', 'Print', 'Chart') and o.parent is None:
-        o.parent = bm; o.matrix_parent_inverse = bm.matrix_world.inverted()
+        bone = 'head' if o.name.split('.')[0] != 'Print' else 'spine_03'
+        if rig and bone in rig.data.bones:
+            mw = o.matrix_world.copy()
+            o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = bone
+            o.matrix_world = mw
+        else:
+            o.parent = bm; o.matrix_parent_inverse = bm.matrix_world.inverted()
 bpy.ops.wm.save_as_mainfile(filepath=out_file)
 print('BUILT', cid, out_file, 'head', bpy.context.scene['head'])
