@@ -344,6 +344,28 @@ def plan(script, cast):
 
 
 # ---------------------------------------------------------------- main
+
+def bed(n, where, speech=None, seed=11):
+    """Sound under the whole clip, so no gap is dead air: low room tone everywhere, plus muffled club bass when the
+    set is a club or a door (the music through the wall). Ducks a little under the voices."""
+    rng = np.random.default_rng(seed)
+    w = rng.standard_normal(n).astype(np.float32)
+    room = np.cumsum(w); room -= np.convolve(room, np.ones(2400) / 2400, 'same')   # brown noise, drift removed
+    room = room / max(1e-6, np.abs(room).max()) * 0.025
+    out = room
+    if re.search(r'club|door|bouncer|line|party|bar', where or '', re.I):
+        t = np.arange(n) / SR; beat = 60 / 122
+        ph = (t % beat)
+        kick = np.sin(2 * np.pi * (48 + 70 * np.exp(-ph * 30)) * ph) * np.exp(-ph * 9)
+        bass = 0.35 * np.sin(2 * np.pi * 55 * t) * (((t // (beat / 2)) % 2) == 1) * np.exp(-((t % (beat / 2)) * 6))
+        m = (kick + bass).astype(np.float32)
+        k = np.ones(40) / 40; m = np.convolve(np.convolve(m, k, 'same'), k, 'same')   # through a wall: lows only
+        out = out + m / max(1e-6, np.abs(m).max()) * 0.09
+    if speech is not None:
+        env = np.convolve(np.abs(speech), np.ones(2400) / 2400, 'same')
+        out = out * (1 - 0.5 * np.clip(env / 0.05, 0, 1))
+    return out.astype(np.float32)
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('scripts'); ap.add_argument('--vid'); ap.add_argument('--out', required=True)
@@ -498,6 +520,7 @@ def main():
                 x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32767
             p = int((s['start'] + lead) * SR); mix[p:p + len(x)] += x[: len(mix) - p]
     mix = mix[: int(total * SR)]
+    mix += bed(len(mix), script['skit'].get('set', ''), speech=mix)
     with wave.open(str(out / 'mix.wav'), 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(mix, -1, 1) * 32767).astype(np.int16).tobytes())
 
