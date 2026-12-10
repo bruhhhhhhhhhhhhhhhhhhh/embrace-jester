@@ -14,7 +14,7 @@ on:
         default: ''
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: on 26.04 the PS2 finish drew a black strip down the right edge
     outputs:
       vids: ${{ steps.m.outputs.vids }}
     steps:
@@ -22,7 +22,7 @@ jobs:
         run: echo "vids=$(python3 -c "import json,sys; print(json.dumps([v.strip() for v in sys.argv[1].split(',') if v.strip()]))" '${{ inputs.vids }}')" >> "$GITHUB_OUTPUT"
   render:
     needs: plan
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: on 26.04 the PS2 finish drew a black strip down the right edge
     timeout-minutes: 300
     strategy:
       fail-fast: false
