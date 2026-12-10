@@ -184,7 +184,7 @@ def char_blend(cast, cid, variant=None):
     spec = dict(cast[cid])
     if variant:
         spec.update(variant)
-    key = hashlib.sha1(json.dumps(spec, sort_keys=True).encode()).hexdigest()[:8]
+    key = hashlib.sha1((json.dumps(spec, sort_keys=True) + (HERE / 'blender' / 'build_char.py').read_text()).encode()).hexdigest()[:8]  # a builder change rebuilds
     out = CHARS / f'{cid}-{key}.blend'
     if not out.exists():
         CHARS.mkdir(parents=True, exist_ok=True)
@@ -557,8 +557,8 @@ def main():
            'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
            'Style: Sub,Liberation Sans,92,&H0000E6FF,&H0000E6FF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,6,2,2,70,70,430,1',
            'Style: Big,Liberation Sans,118,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,9,3,5,60,60,0,1',
-           'Style: Top,Liberation Sans,84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,7,2,8,70,70,330,1',
-           'Style: Bar,Liberation Sans,54,&H00303030,&H00303030,&H00FFFFFF,&H00FFFFFF,0,0,0,0,100,100,0,0,3,22,0,1,90,90,230,1',
+           'Style: Top,Liberation Sans,84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,7,2,8,70,70,170,1',
+           'Style: Bar,Liberation Sans,66,&H00303030,&H00303030,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1',
            '', '[Events]', 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
     # captions: short, big chunks (2-3 words) timed across the spoken line, not one long sentence
     for s in shots:
@@ -586,10 +586,12 @@ def main():
         ass.append(f"Dialogue: 1,{ts(t_end + 0.15)},{ts(total)},Big,,0,0,0,,{{\\fad(120,0)}}{ec.get('words', '')}")
         kw = ec.get('keyword', 'JESTER')
         ta = t_end + 0.9
-        ass.append(f"Dialogue: 1,{ts(ta)},{ts(ta + 0.35)},Bar,,0,0,0,,Add a comment...        ")
+        box = '{\\an7\\pos(80,1600)\\1c&HFFFFFF&\\bord0\\shad0\\p1}m 0 0 l 920 0 920 130 0 130{\\p0}'
+        ass.append(f"Dialogue: 1,{ts(ta)},{ts(total)},Bar,,0,0,0,,{box}")
+        ass.append(f"Dialogue: 2,{ts(ta)},{ts(ta + 0.35)},Bar,,0,0,0,,{{\\an4\\pos(120,1665)\\1c&H888888&\\bord0}}Add a comment...")
         for k in range(1, len(kw) + 1):
             st = ta + 0.35 + 0.11 * (k - 1); en = total if k == len(kw) else st + 0.11
-            ass.append(f"Dialogue: 1,{ts(st)},{ts(en)},Bar,,0,0,0,,{{\\c&H000000&}}{kw[:k]}|        ")
+            ass.append(f"Dialogue: 2,{ts(st)},{ts(en)},Bar,,0,0,0,,{{\\an4\\pos(120,1665)\\1c&H000000&\\bord0}}{kw[:k]}|")
     (out / 'subs.ass').write_text('\n'.join(ass) + '\n')
     final = out / f"{script.get('vid', 'cutscene')}.mp4"
     if a.look == 'ps2':

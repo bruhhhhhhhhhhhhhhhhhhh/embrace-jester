@@ -143,10 +143,21 @@ for p in job.get('props', []):
         bi = ice.node_tree.nodes['Principled BSDF']
         if 'Transmission Weight' in bi.inputs:
             bi.inputs['Transmission Weight'].default_value = 0.3
-        for dxb, dyb in ((0.0, 0.0), (-0.09 * sg, 0.07)):  # two bags of ice, knotted together
-            bag = add('uv_sphere', (ix + dxb, yy + dyb, 0.63), (0.11, 0.075, 0.15), ice); bpy.ops.object.shade_smooth(); made.append(bag)
+        # two bags of ice that read as ICE at a glance: a squarish clear bag, cubes showing, a big blue 'ICE' label
+        cube_m = mat('icecube', (0.9, 0.95, 1.0), 0.15)
+        for dxb, dyb in ((0.0, 0.0), (-0.09 * sg, 0.07)):
+            bag = add('cube', (ix + dxb, yy + dyb, 0.62), (0.1, 0.065, 0.14), ice)
+            bv = bag.modifiers.new('soft', 'BEVEL'); bv.width = 0.035; bv.segments = 3
+            made.append(bag)
+            for k3 in range(6):
+                made.append(add('cube', (ix + dxb + 0.05 * ((k3 % 3) - 1), yy + dyb - 0.062, 0.52 + 0.05 * (k3 // 3)), (0.022, 0.006, 0.022), cube_m,
+                                rotation=(0, 0.3 * k3, 0)))
         made.append(add('cylinder', (ix, yy, 0.79), (0.02, 0.02, 0.03), mat('knot', (0.75, 0.85, 1.0), 0.2)))
-        made.append(add('cube', (ix, yy - 0.081, 0.6), (0.06, 0.002, 0.03), mat('label', (0.1, 0.35, 0.85), 0.4)))
+        made.append(add('cube', (ix, yy - 0.068, 0.68), (0.085, 0.003, 0.045), mat('label', (0.05, 0.25, 0.85), 0.4)))
+        tc = bpy.data.curves.new('icetext', 'FONT'); tc.body = 'ICE'; tc.align_x = 'CENTER'; tc.align_y = 'CENTER'; tc.size = 0.07
+        to = bpy.data.objects.new('icetext', tc); sc.collection.objects.link(to)
+        to.location = (ix, yy - 0.0725, 0.678); to.rotation_euler = (math.pi / 2, 0, 0)
+        tc.materials.append(mat('icetextm', (1, 1, 1), 0.4)); made.append(to)
         if rig and 'lowerarm_l' in rig.pose.bones:
             for hx_, bone in ((sx, 'lowerarm_l' if sx > 0 else 'lowerarm_r'), (ix, 'lowerarm_l' if ix > 0 else 'lowerarm_r')):
                 tgt = bpy.data.objects.new('carry_' + bone, None); sc.collection.objects.link(tgt); tgt.location = (hx_, yy, 0.88)
@@ -274,7 +285,7 @@ elif kind == 'walk' and walk_from is not None and job.get('full'):
     # full body, low and in front, like a game's hero-entrance: he walks at us, feet on the ground
     for k2, wp in enumerate((walk_from, walk_to)):
         aim = V((hx + wp.x, hy + wp.y, hz * 0.55))
-        path.append((V((0.35 * side, wp.y - 3.3 + 0.35 * k2, hz * 0.42)), aim))
+        path.append((V((0.3 * side, wp.y - 2.6 + 0.3 * k2, hz * 0.45)), aim))
     cd.lens = 32; cd.dof.aperture_fstop = 8.0
 elif kind == 'walk' and walk_from is not None:
     cam_at = V((0.9 * side, -2.4, hz - 0.12))
@@ -313,7 +324,7 @@ else:
     dist = 0.95 if close else 1.35
     aim = head + V((0, 0, -0.03 if close else -0.12))
     if hat:  # frame the jester hat, horns and bells
-        aim = aim + V((0, 0, 0.05)); dist *= 1.12
+        aim = aim + V((0, 0, 0.08)); dist *= 1.3
     for k2 in (0.0, 0.05):
         dd = dist * (1 - k2)
         path.append((aim + V((0.32 * side * dd, -dd, 0.03)), aim))
