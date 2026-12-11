@@ -46,6 +46,34 @@ def built(kind, name, builder, extra):
     return out
 
 
+BATCH = 12  # frames per Blender run: one long EEVEE run crashed after ~45 frames on every farm runner (12-11)
+
+
+def render_batches(job, out, set_blend):
+    """Render job['range'] in short Blender runs, skipping frames already on disk; a crashed batch gets one retry."""
+    lo, hi = job['range']
+    for tries in range(2):
+        todo = [f for f in range(lo, hi + 1) if not (out / 'frames' / f'f_{f:04d}.jpg').exists()]
+        if not todo:
+            return
+        runs, cur = [], [todo[0]]
+        for f in todo[1:]:
+            if f == cur[-1] + 1 and len(cur) < BATCH:
+                cur.append(f)
+            else:
+                runs.append(cur); cur = [f]
+        runs.append(cur)
+        for r in runs:
+            jb = dict(job, range=[r[0], r[-1]])
+            (out / 'job_batch.json').write_text(json.dumps(jb, indent=1))
+            res = make.run([make.BLENDER, '-b', str(set_blend), '-P', str(HERE / 'blender' / 'scene_lp.py'), '--',
+                            str(out / 'job_batch.json')], log=str(out / f'render_{r[0]:04d}.log'), check=False)
+            print(f'  frames {r[0]}-{r[-1]}: ' + ('ok' if res.returncode == 0 else f'crashed (exit {res.returncode})'), flush=True)
+    left = [f for f in range(lo, hi + 1) if not (out / 'frames' / f'f_{f:04d}.jpg').exists()]
+    if left:
+        sys.exit(f'frames still missing after retry: {left}')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('scene'); ap.add_argument('--out', required=True)
@@ -169,8 +197,11 @@ def main():
     if not a.assemble:
         if (out / 'frames').exists() and not a.frames and not a.chunk:
             shutil.rmtree(out / 'frames')
-        make.run([make.BLENDER, '-b', str(set_blend), '-P', str(HERE / 'blender' / 'scene_lp.py'), '--', str(out / 'job.json')],
-                 log=str(out / 'render.log'))
+        if a.chunk:
+            render_batches(job, out, set_blend)
+        else:
+            make.run([make.BLENDER, '-b', str(set_blend), '-P', str(HERE / 'blender' / 'scene_lp.py'), '--', str(out / 'job.json')],
+                     log=str(out / 'render.log'))
         if a.frames or a.chunk:
             print('frames in', out / 'frames'); return
     got = len(list((out / 'frames').glob('f_*.jpg')))
