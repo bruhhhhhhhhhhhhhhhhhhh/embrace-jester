@@ -130,7 +130,7 @@ def pbox(name, loc, size, m, yaw=0.0, bevel=0.01):
 
 
 for pr in job.get('props', []):
-    x, y, z = pr['pos']; yaw = pr.get('yaw', 0.0)
+    x, y, z = pr.get('pos', (0, 0, 0)); yaw = pr.get('yaw', 0.0)
     if pr['kind'] == 'speaker':
         pbox('Speaker', (x, y, z + 0.32), (0.36, 0.3, 0.64), pmat('spk', (0.03, 0.03, 0.035), 0.6), yaw)
         r = math.radians(yaw); fwd = V((math.sin(r), -math.cos(r), 0))
@@ -139,6 +139,13 @@ for pr in job.get('props', []):
                                                 rotation=(math.radians(90), 0, r))
             bpy.context.object.data.materials.append(pmat('cone', (0.12, 0.12, 0.13), 0.35))
         pbox('SpkLED', V((x, y, z + 0.6)) + fwd * 0.152, (0.2, 0.004, 0.012), pmat('led', (0.2, 0.9, 1.0), emit=4), yaw, 0)
+    elif pr['kind'] == 'ice' and pr.get('hold'):
+        who, bone = pr['hold']; r = rigs[who]; sc.frame_set(1)
+        hand = r.matrix_world @ r.pose.bones[bone].head
+        bag = pbox('IceBagHeld', hand - V((0, 0, 0.17)), (0.2, 0.13, 0.27), pmat('bag', (0.85, 0.92, 1.0), 0.15, alpha=0.9), 0, 0.035)
+        lab = pbox('IceLabelHeld', hand - V((0, 0.068, 0.16)), (0.15, 0.004, 0.08), pmat('lab', (0.15, 0.4, 0.95), 0.6), 0, 0)
+        for o in (bag, lab):
+            mw = o.matrix_world.copy(); o.parent = r; o.parent_type = 'BONE'; o.parent_bone = bone; o.matrix_world = mw
     elif pr['kind'] == 'ice':
         for k in range(pr.get('n', 2)):
             r = math.radians(yaw + 12 * k); off = V((math.cos(r), math.sin(r), 0)) * 0.36 * k
@@ -179,6 +186,21 @@ for cid, rows in job.get('looks', {}).items():
 for cid in rigs:
     if not job.get('looks', {}).get(cid):
         rigs[cid].pose.bones['Head'].constraints[-1].influence = 0.0
+
+LOOK_MAX = math.radians(70)
+for cid, rows in job.get('looks', {}).items():
+    if not rows:
+        continue
+    e = look_empties[cid]; r = rigs[cid]; fix = []
+    for fr in range(1, job['frames'] + 1, 3):
+        sc.frame_set(fr)
+        hd = r.matrix_world @ r.pose.bones['Head'].head
+        fwd = r.matrix_world.to_3x3() @ V((0, -1, 0)); fwd.z = 0
+        to = e.location - hd; to.z = 0
+        if fwd.length > 1e-3 and to.length > 1e-3 and fwd.angle(to) > LOOK_MAX:
+            fix.append((fr, hd + fwd.normalized() * 2.0))
+    for fr, loc in fix:
+        e.location = loc; e.keyframe_insert('location', frame=fr)
 
 # ---------------------------------------------------------------- mouths: sprite factors + jaw shape key per frame
 for cid, rows in job.get('mouths', {}).items():
@@ -223,20 +245,21 @@ for k, c in enumerate(job['cams']):
     if kind == 'wide':
         eye, at = V(c['eye']), V(c['at'])
         place(cam, eye, at, c.get('lens', 24), f0); place(cam, eye + (at - eye).normalized() * 0.5, at, c.get('lens', 24), f1)
-    elif kind in ('single', 'close'):
+    elif kind in ('single', 'close', 'medium'):
         p, yaw = body_pos(who, mid)
         fwd = facing(yaw)
         if partner:  # cheat the camera toward the partner's side so the eyeline reads
             pp, _ = body_pos(partner, mid)
             side = (pp - p); side.z = 0
             fwd = (fwd + side.normalized() * 0.55).normalized() if side.length > 0.1 else fwd
-        dist = 1.15 if kind == 'single' else 0.82
-        lens = 50 if kind == 'single' else 58
+        dist = {'single': 1.15, 'close': 0.82, 'medium': 2.3}[kind]
+        lens = {'single': 50, 'close': 58, 'medium': 40}[kind]
         hp = head_pos(who, mid)
-        aim = hp + V((0, 0, 0.07 if kind == 'single' else 0.1))  # the head bone sits at the skull base
+        aim = hp + V((0, 0, {'single': 0.07, 'close': 0.1, 'medium': -0.25}[kind]))  # the head bone sits at the skull base
+        drop = {'single': 0.12, 'close': 0.02, 'medium': 0.0}[kind]
         e0 = aim + fwd * (dist + 0.12) + V((0, 0, -0.02)); e1 = aim + fwd * dist + V((0, 0, -0.02))
-        place(cam, e0, aim - V((0, 0, 0.12 if kind == 'single' else 0.02)), lens, f0)
-        place(cam, e1, aim - V((0, 0, 0.12 if kind == 'single' else 0.02)), lens, f1)
+        place(cam, e0, aim - V((0, 0, drop)), lens, f0)
+        place(cam, e1, aim - V((0, 0, drop)), lens, f1)
     elif kind == 'ots':
         p, _ = body_pos(who, mid); q, _ = body_pos(partner, mid)
         hp = head_pos(who, mid); hq = head_pos(partner, mid)
@@ -257,8 +280,9 @@ for k, c in enumerate(job['cams']):
         for fr in range(f0, f1 + 1, 6):
             p, yaw = body_pos(who, fr)
             fwd = facing(yaw); lat = V((-fwd.y, fwd.x, 0))
-            eye = p + fwd * 3.4 + lat * 1.2 + V((0, 0, 1.05)); at = p + V((0, 0, 0.95))
-            place(cam, eye, at, 32, fr)
+            side = -lat if c.get('side', 'street') == 'street' else lat
+            eye = p + fwd * 1.6 + side * 2.2 + V((0, 0, 1.3)); at = p + V((0, 0, 1.15))
+            place(cam, eye, at, 36, fr)
     elif kind == 'insert':  # the shirt, readable
         p, yaw = body_pos(who, mid); fwd = facing(yaw)
         sc.frame_set(mid); r = rigs[who]
@@ -276,7 +300,11 @@ for k, c in enumerate(job['cams']):
         lat = V((-d.y, d.x, 0)).normalized() if d.length > 1e-3 else V((1, 0, 0))
         kl.location = ce + lat * 0.9 + V((0, 0, 0.6)) - d.normalized() * 0.2 if kind != 'follow' else tgt + V((0.8, -1.5, 0.8))
         kl.rotation_euler = (tgt - kl.location).to_track_quat('-Z', 'Y').to_euler()
-        e_on = c.get('key', 30 if kind in ('single', 'close', 'ots', 'insert') else 80)
+        e_on = c.get('key', 30 if kind in ('single', 'close', 'ots', 'insert') else 60 if kind == 'medium' else 80)
+        if kind == 'follow':  # the key light walks with him
+            for fr in range(f0, f1 + 1, 6):
+                t = head_pos(who, fr); kl.location = t + V((0.6, -1.4, 0.7)); kl.keyframe_insert('location', frame=fr)
+                kl.rotation_euler = (t - kl.location).to_track_quat('-Z', 'Y').to_euler(); kl.keyframe_insert('rotation_euler', frame=fr)
         for fr, val in ((1, 0.0), (f0, e_on), (f1 + 1, 0.0)):
             ld.energy = val; ld.keyframe_insert('energy', frame=fr)
         if ld.animation_data and ld.animation_data.action:

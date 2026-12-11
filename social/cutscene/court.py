@@ -66,7 +66,7 @@ def render_batches(job, out, set_blend):
         for r in runs:
             jb = dict(job, range=[r[0], r[-1]])
             (out / 'job_batch.json').write_text(json.dumps(jb, indent=1))
-            res = make.run([make.BLENDER, '-b', str(set_blend), '-P', str(HERE / 'blender' / 'scene_lp.py'), '--',
+            res = make.run([make.BLENDER, '-b', str(set_blend), '--python-exit-code', '1', '-P', str(HERE / 'blender' / 'scene_lp.py'), '--',
                             str(out / 'job_batch.json')], log=str(out / f'render_{r[0]:04d}.log'), check=False)
             print(f'  frames {r[0]}-{r[-1]}: ' + ('ok' if res.returncode == 0 else f'crashed (exit {res.returncode})'), flush=True)
     left = [f for f in range(lo, hi + 1) if not (out / 'frames' / f'f_{f:04d}.jpg').exists()]
@@ -200,7 +200,7 @@ def main():
         if a.chunk:
             render_batches(job, out, set_blend)
         else:
-            make.run([make.BLENDER, '-b', str(set_blend), '-P', str(HERE / 'blender' / 'scene_lp.py'), '--', str(out / 'job.json')],
+            make.run([make.BLENDER, '-b', str(set_blend), '--python-exit-code', '1', '-P', str(HERE / 'blender' / 'scene_lp.py'), '--', str(out / 'job.json')],
                      log=str(out / 'render.log'))
         if a.frames or a.chunk:
             print('frames in', out / 'frames'); return
