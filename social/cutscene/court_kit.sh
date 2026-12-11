@@ -11,6 +11,7 @@ get universal-animation-library "[Standard]" ual.zip "Universal Animation Librar
 get universal-animation-library-2 "[Standard]" ual2.zip "Universal Animation Library 2[Standard]"
 get downtown-city-megakit "[Standard]" dcity.zip "Exports"
 get lowpoly-cars "Car Pack" cars.zip "cars" cars
+[ -n "${NO_BLENDER_PIP:-}" ] && { echo "court kit ready in $K (no Blender here)"; exit 0; }
 PY=$(ls "$BL"/blender-5.3.1-linux-x64/5.3/python/bin/python3* | head -1)
 "$PY" -c "import PIL" 2>/dev/null || "$PY" -m pip install -q pillow
 echo "court kit ready in $K"
