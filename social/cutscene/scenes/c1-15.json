@@ -29,7 +29,7 @@
    "turn": 90,
    "offset": [
     0.3,
-    0.3
+    0.6
    ]
   },
   "jester": {
@@ -38,7 +38,7 @@
    "turn": 80,
    "offset": [
     1.2,
-    -0.55
+    -0.25
    ]
   }
  },
@@ -54,22 +54,20 @@
   },
   {
    "kind": "ice",
-   "pos": [
-    -3.9,
-    -1.25,
-    0
-   ],
-   "yaw": 20,
-   "n": 2
+   "hold": [
+    "jester",
+    "hand_r"
+   ]
+  },
+  {
+   "kind": "ice",
+   "hold": [
+    "jester",
+    "hand_l"
+   ]
   }
  ],
  "beats": [
-  {
-   "who": "kevin",
-   "cam": "wide",
-   "dur": 1.3,
-   "act": "Idle_Loop"
-  },
   {
    "who": "bouncer",
    "say": "what do you bring to the function?",
@@ -80,8 +78,7 @@
    "who": "kevin",
    "say": "hunter eyes. six foot one.",
    "to": "bouncer",
-   "cam": "ots",
-   "partner": "bouncer"
+   "cam": "single"
   },
   {
    "who": "bouncer",
@@ -94,8 +91,7 @@
    "who": "jester",
    "say": "a speaker. two bags of ice.",
    "to": "bouncer",
-   "cam": "ots",
-   "partner": "bouncer"
+   "cam": "medium"
   },
   {
    "who": "bouncer",
@@ -130,5 +126,6 @@
  ],
  "jokeOn": "Kevin's habit of reciting his stats like a resume, and the word 'cope' used on a bag of ice",
  "sendTo": "the friend who knows his height to the quarter inch and has never once brought ice",
- "title": "what do you bring to the function"
+ "title": "what do you bring to the function",
+ "staging": "v2 12-11: judges' fixes (open on the question, bags in his hands, medium on his line, street-side follow, Kevin off his path)"
 }

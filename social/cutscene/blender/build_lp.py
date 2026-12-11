@@ -48,7 +48,7 @@ def mat_basic(name, rgb, rough=0.7, sheen=0.0):
 
 def fabric(name, rgb, weave=600, rough=0.85, var=0.08, denim=False):
     """Cloth: colour with a faint large-scale variation and a fine weave bump, so it reads as fabric at 480p."""
-    m = mat_basic(name, rgb, rough, 0.25)
+    m = mat_basic(name, rgb, rough, 0.25 if max(rgb) > 0.12 else 0.04)  # black with sheen reads grey
     nt = m.node_tree; b = nt.nodes['Principled BSDF']
     n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 18; n.inputs['Detail'].default_value = 3
     ramp = nt.nodes.new('ShaderNodeValToRGB')
@@ -183,7 +183,7 @@ def sprite(name, w, h, teeth=0.35, round_=False):
     box = [cx - rw, cy - rh * 0.55, cx + rw, cy + rh * 1.0]
     d.ellipse(box, fill=(48, 14, 16, 255))
     if teeth:
-        d.ellipse([cx - rw * 0.82, cy - rh * 0.55, cx + rw * 0.82, cy - rh * 0.55 + rh * teeth * 1.4], fill=(232, 226, 214, 255))
+        d.ellipse([cx - rw * 0.82, cy - rh * 0.55, cx + rw * 0.82, cy - rh * 0.55 + rh * teeth * 1.0], fill=(176, 166, 150, 255))
     d.ellipse([box[0] + rw * 0.35, box[3] - rh * 0.55, box[2] - rw * 0.35, box[3] - rh * 0.05], fill=(150, 60, 62, 255))  # tongue
     p = os.path.join('/tmp', f'lp_{cid}_{name}.png'); im.save(p)
     return p
@@ -240,7 +240,7 @@ def region(kind, opt):
                 ((sleeve_x, 0, 0), (-1, 0, 0)), ((-sleeve_x, 0, 0), (1, 0, 0)),  # sleeves: keep inside
                 ((0, nose.y + 0.04, neck_z - 0.005), (0, 0.55, -1), 0.11)]   # crew neck (near the neck only), dips at the front
     elif kind == 'bottom':
-        low = {'jeans': ankle_z + 0.045, 'shorts': knee_z + 0.06, 'skirt': knee_z + 0.12}[opt.get('cut', 'jeans')]
+        low = {'jeans': ankle_z + 0.045, 'shorts': knee_z + 0.06, 'cargo': knee_z - 0.05, 'skirt': knee_z + 0.12}[opt.get('cut', 'jeans')]
         waist = pelvis_z + 0.09
         for i, v in enumerate(vs):
             if wsum(i, LEGS) > 0.3 and low - 0.03 < v.z < waist + 0.04:
@@ -368,6 +368,11 @@ if sh:
     sel, cuts = region('shoes', sh)
     m = mat_basic('shoes', sh['rgb'], 0.55)
     pieces['shoes'] = cut_piece('Shoes', sel, cuts, sh.get('push', 0.014), m, smooth=1, thick=0.0)
+    shoe = pieces['shoes']; shoe.data.materials.append(mat_basic('sole', sh.get('sole', (0.9, 0.89, 0.85)), 0.6))
+    zmin = min((shoe.matrix_world @ v.co).z for v in shoe.data.vertices)
+    for poly in shoe.data.polygons:  # the bottom band is the sole
+        if (shoe.matrix_world @ poly.center).z < zmin + sh.get('sole_h', 0.024):
+            poly.material_index = 1
     hide_groups.append(hide_under(covered(sel, cuts), 'shoes'))
 if hide_groups:
     allg = body.vertex_groups.new(name='hide_all')
