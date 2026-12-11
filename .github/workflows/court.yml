@@ -20,17 +20,8 @@ jobs:
     steps:
       - id: m
         run: echo "idx=$(python3 -c "import json; print(json.dumps(list(range(int('${{ inputs.chunks }}')))))")" >> "$GITHUB_OUTPUT"
-  kit:  # fetch the CC0 packs once (itch.io rate-limits 8 parallel downloads), share them through the cache
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with:
-          path: /tmp/q
-          key: court-kit-${{ hashFiles('social/cutscene/court_kit.sh') }}
-      - run: LP_KIT=/tmp/q NO_BLENDER_PIP=1 bash social/cutscene/court_kit.sh
   render:
-    needs: [plan, kit]
+    needs: plan
     runs-on: ubuntu-24.04  # pinned: on 26.04 the PS2 finish drew a black strip down the right edge
     timeout-minutes: 300
     strategy:
@@ -48,11 +39,11 @@ jobs:
             /tmp/assets
             /tmp/bl
           key: cutscene-assets-${{ hashFiles('social/cutscene/setup.sh') }}
-      - uses: actions/cache/restore@v4
+      - uses: actions/checkout@v4  # the CC0 kit lives on its own asset branch (itch.io answers 429 to GitHub runners)
         with:
-          path: /tmp/q
-          key: court-kit-${{ hashFiles('social/cutscene/court_kit.sh') }}
-          fail-on-cache-miss: true
+          ref: claude/court-kit-assets
+          path: kit
+      - run: ln -sfn "$GITHUB_WORKSPACE/kit" /tmp/q
       - run: bash social/cutscene/setup.sh && bash social/cutscene/court_kit.sh
       - name: render frames
         env:
@@ -77,11 +68,11 @@ jobs:
             /tmp/assets
             /tmp/bl
           key: cutscene-assets-${{ hashFiles('social/cutscene/setup.sh') }}
-      - uses: actions/cache/restore@v4
+      - uses: actions/checkout@v4  # the CC0 kit lives on its own asset branch (itch.io answers 429 to GitHub runners)
         with:
-          path: /tmp/q
-          key: court-kit-${{ hashFiles('social/cutscene/court_kit.sh') }}
-          fail-on-cache-miss: true
+          ref: claude/court-kit-assets
+          path: kit
+      - run: ln -sfn "$GITHUB_WORKSPACE/kit" /tmp/q
       - run: bash social/cutscene/setup.sh && bash social/cutscene/court_kit.sh
       - uses: actions/download-artifact@v4
         with:
