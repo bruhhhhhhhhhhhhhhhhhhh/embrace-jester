@@ -50,6 +50,7 @@ jobs:
           JESTER_TOOL: /nonexistent
         run: python3 social/cutscene/court.py social/cutscene/scenes/${{ inputs.scene }}.json --out /tmp/court/${{ inputs.scene }} --chunk ${{ matrix.i }}/${{ inputs.chunks }}
       - uses: actions/upload-artifact@v4
+        if: always()  # keep the frames a runner did make
         with:
           name: frames-${{ matrix.i }}
           path: /tmp/court/${{ inputs.scene }}/frames/

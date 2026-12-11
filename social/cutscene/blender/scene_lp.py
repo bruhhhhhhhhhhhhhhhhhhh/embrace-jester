@@ -310,7 +310,7 @@ if job.get('range'):
 only = job.get('only_frames')
 if only:
     for fr in only:
-        sc.frame_set(fr); sc.render.filepath = os.path.join(job['out'], f'f_{fr:05d}'); bpy.ops.render.render(write_still=True)
+        sc.frame_set(fr); sc.render.filepath = os.path.join(job['out'], f'f_{fr:04d}'); bpy.ops.render.render(write_still=True)
 else:
     bpy.ops.render.render(animation=True)
 print('SCENE DONE', job['out'])
