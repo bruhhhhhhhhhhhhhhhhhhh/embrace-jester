@@ -3,8 +3,8 @@
 # the car pack. About 400 MB. Also puts Pillow inside Blender's own Python (the character builder paints mouth sprites).
 set -euo pipefail
 K=${LP_KIT:-/tmp/q}; BL=${BLENDER_DIR:-/tmp/bl}
+H=$(cd "$(dirname "$0")" && pwd)   # before the cd below: $0 is relative
 mkdir -p "$K"; cd "$K"
-H=$(cd "$(dirname "$0")" && pwd)
 get() { [ -d "$K/$4" ] || { python3 "$H/tools/itch_fetch.py" quaternius "$1" "$2" "$3" && unzip -oq "$3" ${5:+-d "$5"} && rm -f "$3"; }; }
 get universal-base-characters "[Standard]" ubc.zip "Universal Base Characters[Standard]"
 get universal-animation-library "[Standard]" ual.zip "Universal Animation Library[Standard]"
