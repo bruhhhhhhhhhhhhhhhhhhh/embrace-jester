@@ -1,0 +1,84 @@
+# Free render farm for COURT scenes (court.py): the frames of one scene split across runners, then one runner finishes
+# the MP4 ($0 on a public repo). Start: `gh api -X POST repos/OWNER/REPO/actions/workflows/court.yml/dispatches
+#   -f ref=main -f inputs[scene]=c1-15 -f inputs[chunks]=8`. The MP4 comes back as the artifact court-<scene>.
+name: Render COURT scene
+on:
+  workflow_dispatch:
+    inputs:
+      scene:
+        description: scene id (social/cutscene/scenes/<id>.json)
+        required: true
+      chunks:
+        description: how many runners share the frames
+        required: false
+        default: '8'
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      idx: ${{ steps.m.outputs.idx }}
+    steps:
+      - id: m
+        run: echo "idx=$(python3 -c "import json; print(json.dumps(list(range(int('${{ inputs.chunks }}')))))")" >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04  # pinned: on 26.04 the PS2 finish drew a black strip down the right edge
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        i: ${{ fromJson(needs.plan.outputs.idx) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/assets
+            /tmp/bl
+            /tmp/q
+          key: court-assets-${{ hashFiles('social/cutscene/setup.sh', 'social/cutscene/court_kit.sh') }}
+      - run: bash social/cutscene/setup.sh && bash social/cutscene/court_kit.sh
+      - name: render frames
+        env:
+          JESTER_TOOL: /nonexistent
+        run: python3 social/cutscene/court.py social/cutscene/scenes/${{ inputs.scene }}.json --out /tmp/court/${{ inputs.scene }} --chunk ${{ matrix.i }}/${{ inputs.chunks }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.i }}
+          path: /tmp/court/${{ inputs.scene }}/frames/
+          retention-days: 3
+  finish:
+    needs: render
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/assets
+            /tmp/bl
+            /tmp/q
+          key: court-assets-${{ hashFiles('social/cutscene/setup.sh', 'social/cutscene/court_kit.sh') }}
+      - run: bash social/cutscene/setup.sh && bash social/cutscene/court_kit.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: /tmp/court/${{ inputs.scene }}/frames
+          merge-multiple: true
+      - name: finish
+        env:
+          JESTER_TOOL: /nonexistent
+        run: |
+          python3 social/cutscene/court.py social/cutscene/scenes/${{ inputs.scene }}.json --out /tmp/court/${{ inputs.scene }} --assemble
+          mkdir -p out && cp /tmp/court/${{ inputs.scene }}/${{ inputs.scene }}.mp4 /tmp/court/${{ inputs.scene }}/subs.ass out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: court-${{ inputs.scene }}
+          path: out/
+          retention-days: 30
